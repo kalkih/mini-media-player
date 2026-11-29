@@ -288,7 +288,7 @@ class MiniMediaPlayerMediaControls extends LitElement {
         }
         ha-slider {
           max-width: none;
-          min-width: 100px;
+          min-width: 0;
           width: 100%;
           color: var(--primary-text-color);
         }
@@ -297,6 +297,7 @@ class MiniMediaPlayerMediaControls extends LitElement {
         }
         .mmp-media-controls__volume {
           flex: 100;
+          min-width: 0;
           align-items: center;
         }
         .mmp-media-controls__volume > ha-icon-button {
@@ -306,6 +307,7 @@ class MiniMediaPlayerMediaControls extends LitElement {
           justify-content: left;
         }
         .mmp-media-controls__media {
+          flex-shrink: 0;
           margin-right: 0;
           margin-left: auto;
           justify-content: inherit;
