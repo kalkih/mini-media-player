@@ -160,6 +160,8 @@ interface MiniMediaPlayerHideConfiguration {
   icon_state: boolean;
   sound_mode: boolean;
   group_button: boolean;
+  group_all?: boolean;
+  group_leave?: boolean;
   runtime: boolean;
   runtime_remaining: boolean;
   volume: boolean;
