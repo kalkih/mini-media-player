@@ -129,7 +129,6 @@ class MiniMediaPlayerMediaControls extends LitElement {
         value=${value}
         .value=${value}
         step=${this.config.volume_step || 1}
-        dir="ltr"
         ignore-bar-touch 
         pin 
         labeled>
