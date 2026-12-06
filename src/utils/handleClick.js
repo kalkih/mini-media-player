@@ -31,6 +31,12 @@ export default (node, hass, config, actionConfig, entityId) => {
       hass.callService(domain, service, serviceData);
       break;
     }
+    case 'perform-action': {
+      if (!actionConfig.perform_action) return;
+      const [domain, service] = actionConfig.perform_action.split('.', 2);
+      hass.callService(domain, service, { ...actionConfig.data }, actionConfig.target);
+      break;
+    }
     case 'url': {
       if (!actionConfig.url) return;
       if (actionConfig.new_tab) {

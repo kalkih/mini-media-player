@@ -215,16 +215,23 @@ See [card with media shortcuts](#card-with-media-shortcuts) for example usage.
 | type | string | **required** | Type of shortcut. A media type: `music`, `tvshow`, `video`, `episode`, `channel`, `playlist` e.g. or an action type: `source`, `sound_mode`, `script` or `service`.
 | id | string | **required** | The media identifier. The format of this is component dependent. For example, you can provide URLs to Sonos & Cast but only a playlist ID to iTunes & Spotify. A source/(sound mode) name can also be specified to change source/(sound mode), use together with type `source`/`sound_mode`. If type `script` specify the script name here or `service` specify the `<domain>.<service>`.
 | data | list | optional | Extra service payload<sup>[1](#shortcut_foot1)</sup>.
+| tap_action | [action object](#action-object-options) | optional | Action on tap, replaces the default shortcut behaviour<sup>[2](#shortcut_foot2)</sup>.
+| hold_action | [action object](#action-object-options) | optional | Action on press and hold (500 ms)<sup>[2](#shortcut_foot2)</sup>.
 
 <a name="shortcut_foot1"><sup>1</sup></a> Only compatible with `script` & `service` shortcuts, useful for sending variables to script.
+
+<a name="shortcut_foot2"><sup>2</sup></a> Only supported for button shortcuts.
 
 #### Action object options
 | Name | Type | Default | Options | Description |
 |------|:----:|:-------:|:-----------:|-------------|
-| action | string | `more-info` | `more-info` / `navigate` / `call-service`  / `url` / `fire-dom-event` / `none` | Action to perform.
+| action | string | `more-info` | `more-info` / `navigate` / `call-service` / `perform-action` / `url` / `fire-dom-event` / `none` | Action to perform.
 | entity | string |  | Any entity id | Override default entity of `more-info`, when  `action` is defined as `more-info`.
 | service | string |  | Any service | Service to call (e.g. `media_player.toggle`) when `action` is defined as `call-service`.
 | service_data | object |  | Any service data | Service data to include with the service call (e.g. `entity_id: media_player.office`).
+| perform_action | string |  | Any action | Action to perform (e.g. `media_player.play_media`) when `action` is defined as `perform-action`.
+| data | object |  | Any action data | Data to include with `perform_action`.
+| target | object |  | Any target | Target of `perform_action` (e.g. `entity_id: media_player.office`).
 | navigation_path | string |  | Any path | Path to navigate to (e.g. `/lovelace/0/`) when `action` is defined as `navigate`.
 | url | string |  | Any URL | URL to open when `action` is defined as `url`.
 | new_tab | boolean | `false` | `true` / `false` | Open URL in new tab when `action` is defined as `url`.

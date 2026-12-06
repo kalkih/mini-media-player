@@ -88,6 +88,8 @@ export interface MiniMediaPlayerShortcutItem {
   cover?: string;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   data?: Record<string, any>;
+  tap_action?: MiniMediaPlayerAction;
+  hold_action?: MiniMediaPlayerAction;
 }
 
 export interface MiniMediaPlayerIdleViewConfiguration {
@@ -113,6 +115,11 @@ export interface MiniMediaPlayerAction {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   service?: Record<string, any>;
   service_data?: string;
+  perform_action?: string;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  data?: Record<string, any>;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  target?: Record<string, any>;
   navigation_path?: string;
   url?: string;
   new_tab?: boolean;
@@ -123,6 +130,7 @@ export enum MiniMediaPlayerActionEvent {
   MORE_INFO = 'more-info',
   NAVIGATE = 'navigate',
   CALL_SERVICE = 'call-service',
+  PERFORM_ACTION = 'perform-action',
   URL = 'url',
   FIRE_DOM_EVENT = 'fire-dom-event',
   NONE = 'none',

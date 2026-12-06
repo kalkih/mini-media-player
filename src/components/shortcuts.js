@@ -5,6 +5,9 @@ import './dropdown';
 import './button';
 
 import sharedStyle from '../sharedStyle';
+import handleClick from '../utils/handleClick';
+
+const HOLD_TIME = 500;
 
 class MiniMediaPlayerShortcuts extends LitElement {
   static get properties() {
@@ -56,7 +59,12 @@ class MiniMediaPlayerShortcuts extends LitElement {
             columns=${this.shortcuts.columns}
             ?color=${item.id === active}
             class='mmp-shortcuts__button'
-            @click=${e => this.handleShortcut(e, item)}>
+            @click=${e => this.handleButtonClick(e, item)}
+            @pointerdown=${e => this.startHold(e, item)}
+            @pointerup=${this.cancelHold}
+            @pointercancel=${this.cancelHold}
+            @pointerleave=${this.cancelHold}
+            @contextmenu=${e => this.handleContextMenu(e, item)}>
             <div align=${this.shortcuts.align_text}>
               ${item.icon ? html`<ha-icon .icon=${item.icon}></ha-icon>` : ''}
               ${item.image ? html`<img src=${item.image}>` : ''}
@@ -70,6 +78,55 @@ class MiniMediaPlayerShortcuts extends LitElement {
       ${buttons}
       ${list}
     `;
+  }
+
+  disconnectedCallback() {
+    this.cancelHold();
+    super.disconnectedCallback();
+  }
+
+  startHold(ev, item) {
+    this.cancelHold();
+    this._held = false;
+    if (!item.hold_action || ev.button !== 0) return;
+    const node = ev.currentTarget;
+    this._holdTimer = window.setTimeout(() => {
+      this._holdTimer = undefined;
+      this._held = true;
+      this.runAction(node, item.hold_action);
+    }, HOLD_TIME);
+  }
+
+  cancelHold() {
+    if (this._holdTimer) {
+      window.clearTimeout(this._holdTimer);
+      this._holdTimer = undefined;
+    }
+  }
+
+  handleContextMenu(ev, item) {
+    // Keep the browser context menu from interrupting a long press on touch devices.
+    if (item.hold_action) ev.preventDefault();
+  }
+
+  handleButtonClick(ev, item) {
+    this.cancelHold();
+    if (this._held) {
+      this._held = false;
+      ev.stopPropagation();
+      return;
+    }
+    if (item.tap_action) {
+      ev.stopPropagation();
+      this.runAction(ev.currentTarget, item.tap_action);
+      return;
+    }
+    this.handleShortcut(ev, item);
+  }
+
+  runAction(node, actionConfig) {
+    if (!actionConfig || actionConfig.action === 'none') return;
+    handleClick(node, this.player.hass, {}, actionConfig, this.player.id);
   }
 
   handleShortcut(ev, item) {
