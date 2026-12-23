@@ -99,6 +99,7 @@ export interface MediaPlayerEntityAttributes extends HassEntityAttributeBase {
   media_content_id?: string;
   media_content_type?: string;
   media_artist?: string;
+  media_album_name?: string;
   media_playlist?: string;
   media_series_title?: string;
   // eslint-disable-next-line  @typescript-eslint/no-explicit-any
