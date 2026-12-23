@@ -110,7 +110,8 @@ export default class MediaPlayerObject {
 
   get group(): string[] {
     if (this.platform === PLATFORM.SQUEEZEBOX) {
-      return this._attr.sync_group || [];
+      // Older Home Assistant versions may only expose sync_group
+      return this._attr.group_members || this._attr.sync_group || [];
     }
     if (this.platform === PLATFORM.MEDIAPLAYER || this.platform === PLATFORM.HEOS
       || this.platform === PLATFORM.SONOS) {
@@ -424,12 +425,13 @@ export default class MediaPlayerObject {
         case PLATFORM.SQUEEZEBOX:
           return this.callService(
             e,
-            'sync',
+            'join',
             {
               entity_id: this._entityId,
-              other_player: entity,
+              // Members are synced one by one, so never sync the player to itself.
+              group_members: (typeof entity === 'string' ? [entity] : entity).filter((id) => id !== this._entityId),
             },
-            PLATFORM.SQUEEZEBOX,
+            PLATFORM.MEDIAPLAYER,
           );
         case PLATFORM.MEDIAPLAYER:
         case PLATFORM.LINKPLAY:
@@ -461,7 +463,6 @@ export default class MediaPlayerObject {
         case PLATFORM.SOUNDTOUCH:
           return this.handleSoundtouch(e, 'REMOVE_ZONE_SLAVE', entity);
         case PLATFORM.SQUEEZEBOX:
-          return this.callService(e, 'unsync', options, PLATFORM.SQUEEZEBOX);
         case PLATFORM.MEDIAPLAYER:
         case PLATFORM.LINKPLAY:
         case PLATFORM.SONOS:
