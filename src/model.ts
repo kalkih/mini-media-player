@@ -1,533 +1,214 @@
-import { MiniMediaPlayerConfiguration } from './config/types';
-import { PROGRESS_PROPS, MEDIA_DURATION_PROP, MEDIA_INFO, PLATFORM, REPEAT_STATE } from './const';
-import { HomeAssistant, MediaPlayerEntity, MediaPlayerEntityAttributes, MediaPlayerEntityState } from './types';
-import arrayBufferToBase64 from './utils/misc';
-import { computeEntityName } from './entity-name';
+import { ResolvedConfig, Speaker } from './config/types';
+import { HomeAssistant, MediaPlayerEntity, MediaPlayerEntityAttributes, MediaPlayerFeature as Feature } from './types';
 
-export interface MediaPlayerMedia {
-  media_content_type: string;
-  media_content_id: string;
-}
+const MEDIA_INFO = [
+  { attr: 'media_title' },
+  { attr: 'media_artist' },
+  { attr: 'media_series_title' },
+  { attr: 'media_season', prefix: 'S' },
+  { attr: 'media_episode', prefix: 'E' },
+  { attr: 'media_channel' },
+  { attr: 'app_name' },
+];
 
-export default class MediaPlayerObject {
-  hass: HomeAssistant;
-  config: MiniMediaPlayerConfiguration;
-  entity: MediaPlayerEntity;
+export default class Player {
+  readonly idle: boolean;
+  readonly idleAt: number;
+  readonly id: string;
+  readonly attributes: Readonly<MediaPlayerEntityAttributes>;
+  private readonly updatedAt: number;
 
-  state: MediaPlayerEntityState;
-  idle: boolean;
-
-  _entityId: string;
-  _attr: MediaPlayerEntityAttributes;
-  _active: boolean;
-
-  constructor(hass: HomeAssistant, config: MiniMediaPlayerConfiguration, entity: MediaPlayerEntity) {
-    this.hass = hass || {};
-    this.config = config || {};
-    this.entity = entity || {};
-    this.state = entity.state;
-    this._entityId = (entity && entity.entity_id) || this.config.entity;
-    this._attr = entity.attributes || {};
-    this.idle = config.idle_view ? this.idleView : false;
-    this._active = this.isActive;
-  }
-
-  get id(): string {
-    return this.entity.entity_id;
-  }
-
-  get icon(): string | undefined {
-    return this._attr.icon;
-  }
-
-  get isPaused(): boolean {
-    return this.state === MediaPlayerEntityState.PAUSED;
+  constructor(
+    public hass: HomeAssistant,
+    readonly config: ResolvedConfig,
+    readonly entity: MediaPlayerEntity,
+  ) {
+    this.id = entity.entity_id;
+    this.attributes = entity.attributes;
+    this.updatedAt = new Date(entity.attributes.media_position_updated_at ?? NaN).getTime();
+    const idle = entity.state !== 'off' && entity.state !== 'unavailable' ? config.idle_view : undefined;
+    this.idleAt = idle?.after && !this.isPlaying && Number.isFinite(this.updatedAt)
+      ? this.updatedAt + idle.after * 60_000 : Infinity;
+    this.idle = Boolean(idle?.states?.some(state => state === entity.state) || this.idleAt <= Date.now());
   }
 
   get isPlaying(): boolean {
-    return this.state === MediaPlayerEntityState.PLAYING;
-  }
-
-  get isIdle(): boolean {
-    return this.state === MediaPlayerEntityState.IDLE;
-  }
-
-  get isStandby(): boolean {
-    return this.state === MediaPlayerEntityState.STANDBY;
-  }
-
-  get isUnavailable(): boolean {
-    return this.state === MediaPlayerEntityState.UNAVAILABLE;
-  }
-
-  get isOff(): boolean {
-    return this.state === MediaPlayerEntityState.OFF;
+    return this.entity.state === 'playing';
   }
 
   get isActive(): boolean {
-    return (!this.isOff && !this.isUnavailable && !this.idle) || false;
+    const { state } = this.entity;
+    return state !== 'off' && state !== 'unavailable' && !this.idle;
   }
 
-  get assumedState(): boolean {
-    return this._attr.assumed_state || false;
+  get groupId(): string {
+    return this.config.speaker_group.entity || this.id;
   }
 
-  get shuffle(): boolean {
-    return this._attr.shuffle || false;
-  }
-
-  get repeat(): string {
-    return this._attr.repeat || REPEAT_STATE.OFF;
-  }
-
-  get content(): string {
-    return this._attr.media_content_type || 'none';
-  }
-
-  get mediaDuration(): string | number | Date {
-    return this._attr.media_duration || 0;
-  }
-
-  get updatedAt(): string | number | Date {
-    return this._attr.media_position_updated_at || 0;
-  }
-
-  get position(): number {
-    return this._attr.media_position || 0;
-  }
-
-  get name(): string {
-    return computeEntityName(this.hass, this.entity, undefined);
-  }
-
-  get groupCount(): number {
-    return this.group.length;
+  get group(): string[] {
+    const entity = this.hass.states[this.groupId] as MediaPlayerEntity | undefined;
+    return entity?.attributes.group_members ?? [];
   }
 
   get isGrouped(): boolean {
     return this.group.length > 1;
   }
 
-  get group(): string[] {
-    if (this.platform === PLATFORM.SQUEEZEBOX) {
-      return this._attr.sync_group || [];
-    }
-    if (this.platform === PLATFORM.MEDIAPLAYER || this.platform === PLATFORM.HEOS
-      || this.platform === PLATFORM.SONOS) {
-      return this._attr.group_members || [];
-    }
-    return (this._attr[`${this.platform}_group`] || []) as string[];
+  get canGroup(): boolean {
+    return this.config.speaker_group.enabled && this.supportsFeature(Feature.GROUPING, this.groupId);
   }
 
-  get platform(): string {
-    return this.config.speaker_group.platform;
+  get speakerCandidates(): Speaker[] {
+    const { enabled, entities, display } = this.config.speaker_group;
+    if (!enabled || display === 'hidden' || entities.length) return entities;
+    const registry = this.hass.entities;
+    const platform = registry?.[this.groupId]?.platform;
+    if (!registry || !platform) return [];
+    const others = Object.keys(registry).filter(id =>
+      id !== this.groupId && id.startsWith('media_player.') && registry[id].platform === platform);
+    return [this.groupId, ...others].map(entity_id => ({ entity_id }));
   }
 
-  get master(): string {
-    return this.supportsMaster ? this.group[0] || this._entityId : this._entityId;
+  supportsFeature(feature: Feature, id = this.id): boolean {
+    const entity = this.hass.states[id];
+    return Boolean(entity && entity.state !== 'unavailable' && ((entity.attributes.supported_features ?? 0) & feature));
   }
 
-  get isMaster(): boolean {
-    return this.master === this._entityId;
-  }
-
-  get sources(): string[] {
-    return this._attr.source_list || [];
-  }
-
-  get source(): string {
-    return this._attr.source || '';
-  }
-
-  get soundModes(): string[] {
-    return this._attr.sound_mode_list || [];
-  }
-
-  get soundMode(): string {
-    return this._attr.sound_mode || '';
-  }
-
-  get muted(): boolean {
-    return this._attr.is_volume_muted || false;
-  }
-
-  get vol(): number {
-    return this._attr.volume_level || 0;
+  get master(): string | undefined {
+    return this.config.speaker_group.supports_master ? this.group[0] : undefined;
   }
 
   get picture(): string | undefined {
-    return this._attr.entity_picture_local || this._attr.entity_picture;
+    if (!this.isActive || this.config.artwork === 'off') return;
+    const local = this.attributes.entity_picture_local;
+    return local ? this.hass.hassUrl(local) : this.attributes.entity_picture;
   }
 
-  get hasArtwork(): boolean {
-    return !!this.picture && this.config.artwork !== 'none' && this._active && !this.idle;
+  getMediaInfo(): { attr: string; text: string }[] {
+    const content = this.config.state_content;
+    if (content?.length) {
+      const fields = Array.isArray(content) ? content : [content];
+      return fields.map((attr) => ({ attr, text: this.formatField(attr) })).filter(({ text }) => text.trim());
+    }
+
+    const items: { attr: string; text: string }[] = [];
+    for (const { attr, prefix = '' } of MEDIA_INFO) {
+      if (attr === 'app_name' && items.length) continue;
+      if (this.attributes.media_content_type === 'movie' && (attr === 'media_season' || attr === 'media_episode')) continue;
+      const value = this.attributes[attr];
+      if (value != null && String(value).trim()) items.push({ attr, text: prefix + String(value) });
+    }
+    return items;
   }
 
-  get mediaInfo(): {
-    text: string;
-    prefix: string;
-    attr: string;
-  }[] {
-    return MEDIA_INFO.map((item) => ({
-      text: this._attr[item.attr],
-      prefix: '',
-      ...item,
-    })).filter((item) => item.text);
+  private formatField(attr: string): string {
+    const { hass } = this;
+    if (attr === 'state') return hass.formatEntityState?.(this.entity) ?? this.entity.state;
+    if (attr === 'last_changed' || attr === 'last_updated') return this.entity[attr] || '';
+    if (!Object.hasOwn(this.attributes, attr)) return '';
+    const value = this.attributes[attr];
+    if (value == null || (typeof value === 'string' && !value.trim())) return '';
+    return hass.formatEntityAttributeValue?.(this.entity, attr, value) ?? String(value);
+  }
+
+  get showProgress(): boolean {
+    return this.config.progress !== 'off' && this.isActive;
   }
 
   get hasProgress(): boolean {
-    return !this.config.hide.progress && !this.idle && PROGRESS_PROPS.every((prop) => prop in this._attr) && (this._attr[MEDIA_DURATION_PROP] ?? -1) > -1;
+    return this.showProgress && Number.isFinite(this.updatedAt) &&
+      Number.isFinite(this.attributes.media_position) && (this.attributes.media_duration ?? -1) >= 0;
   }
 
-  get supportsPrev(): boolean {
-    return !!this._attr.supported_features && (this._attr.supported_features | 16) === this._attr.supported_features;
-  }
-
-  get supportsNext(): boolean {
-    return !!this._attr.supported_features && (this._attr.supported_features | 32) === this._attr.supported_features;
+  get canSeek(): boolean {
+    return this.hasProgress && (this.attributes.media_duration ?? 0) > 0 && this.supportsFeature(Feature.SEEK);
   }
 
   get progress(): number {
-    if (this.isPlaying) {
-      return this.position + (Date.now() - new Date(this.updatedAt).getTime()) / 1000.0;
-    } else {
-      return this.position;
-    }
+    const elapsed = this.isPlaying ? (Date.now() - this.updatedAt) / 1000 : 0;
+    return (this.attributes.media_position ?? 0) + elapsed;
   }
 
-  get idleView(): boolean {
-    const idle = this.config.idle_view;
-    if (
-      (idle?.when_idle && this.isIdle) ||
-      (idle?.when_standby && this.isStandby) ||
-      (idle?.when_paused && this.isPaused)
-    )
-      return true;
-
-    // TODO: remove?
-    if (!this.updatedAt || !idle?.after || this.isPlaying) return false;
-
-    return this.checkIdleAfter(idle.after);
+  get powerAction() {
+    const turnOn = this.entity.state === 'off' || this.entity.state === 'standby';
+    if (this.config.power === 'off' || !this.supportsFeature(turnOn ? Feature.TURN_ON : Feature.TURN_OFF)) return;
+    return this.config.power === 'toggle' ? 'toggle' : turnOn ? 'turn_on' : 'turn_off';
   }
 
-  get trackIdle(): boolean {
-    return Boolean(this._active && !this.isPlaying && this.updatedAt && this.config?.idle_view?.after);
-  }
-
-  public checkIdleAfter(time: number): boolean {
-    const diff = (Date.now() - new Date(this.updatedAt).getTime()) / 1000;
-    this.idle = diff > time * 60;
-    this._active = this.isActive;
-    return this.idle;
-  }
-
-  get supportsShuffle(): boolean {
-    return typeof this._attr.shuffle !== 'undefined';
-  }
-
-  get supportsRepeat(): boolean {
-    return typeof this._attr.repeat !== 'undefined';
-  }
-
-  get supportsMute(): boolean {
-    return typeof this._attr.is_volume_muted !== 'undefined';
-  }
-
-  get supportsVolumeSet(): boolean {
-    return typeof this._attr.volume_level !== 'undefined';
-  }
-
-  get supportsMaster(): boolean {
-    return this.platform !== PLATFORM.SQUEEZEBOX && this.config.speaker_group.supports_master;
-  }
-
-  async fetchArtwork(): Promise<string | false> {
-    const url = this._attr.entity_picture_local ? this.hass.hassUrl(this.picture) : this.picture;
-
-    try {
-      const res = await fetch(new Request(url));
-      const buffer = await res.arrayBuffer();
-      const image64 = arrayBufferToBase64(buffer);
-      const imageType = res.headers.get('Content-Type') || 'image/jpeg';
-      return `url(data:${imageType};base64,${image64})`;
-    } catch (error) {
-      return false;
-    }
-  }
-
-  // eslint-disable-next-line  @typescript-eslint/no-explicit-any
-  getAttribute(attribute: keyof MediaPlayerEntityAttributes): any {
-    return this._attr[attribute];
-  }
-
-  toggle(e: MouseEvent): void {
-    if (this.config.toggle_power) return this.callService(e, 'toggle');
-    if (this.isOff) return this.callService(e, 'turn_on');
-    else this.callService(e, 'turn_off');
-  }
-
-  toggleMute(e: MouseEvent): void {
-    if (this.config.speaker_group.sync_volume) {
-      this.group.forEach((entity) => {
-        this.callService(e, 'volume_mute', {
-          entity_id: entity,
-          is_volume_muted: !this.muted,
-        });
-      });
-    } else {
-      this.callService(e, 'volume_mute', { is_volume_muted: !this.muted });
-    }
-  }
-
-  toggleShuffle(e: MouseEvent): void {
-    this.callService(e, 'shuffle_set', { shuffle: !this.shuffle });
-  }
-
-  toggleRepeat(e: MouseEvent): void {
-    const states = Object.values(REPEAT_STATE);
-    const { length } = states;
-    const currentIndex = states.indexOf(this.repeat) - 1;
-    const nextState = states[(currentIndex - (1 % length) + length) % length];
-    this.callService(e, 'repeat_set', { repeat: nextState });
-  }
-
-  setSource(e: Event, source: string): void {
-    this.callService(e, 'select_source', { source });
-  }
-
-  // TODO: fix opts type
-  setMedia(e: MouseEvent, opts: MediaPlayerMedia): void {
-    this.callService(e, 'play_media', { ...opts });
-  }
-
-  play(e: MouseEvent): void {
-    this.callService(e, 'media_play');
-  }
-
-  pause(e: MouseEvent): void {
-    this.callService(e, 'media_pause');
-  }
-
-  playPause(e: MouseEvent): void {
-    this.callService(e, 'media_play_pause');
-  }
-
-  playStop(e: MouseEvent): void {
-    if (!this.isPlaying) this.callService(e, 'media_play');
-    else this.callService(e, 'media_stop');
-  }
-
-  setSoundMode(e: Event, name: string): void {
-    this.callService(e, 'select_sound_mode', { sound_mode: name });
-  }
-
-  next(e: MouseEvent): void {
-    this.callService(e, 'media_next_track');
-  }
-
-  prev(e: MouseEvent): void {
-    this.callService(e, 'media_previous_track');
-  }
-
-  stop(e: MouseEvent): void {
-    this.callService(e, 'media_stop');
-  }
-
-  volumeUp(e: MouseEvent): void {
-    this.changeVolume(e, 1);
-  }
-
-  volumeDown(e: MouseEvent): void {
-    this.changeVolume(e, -1);
-  }
-
-  private changeVolume(e: MouseEvent, direction: number): void {
-    const { entities } = this.config.speaker_group;
-    const members = this.isGrouped ? this.syncedMembers : [];
-    const sync = members.length > 0;
-    const targets = sync ? members : [this._entityId];
-    const offsetOf = (entityId: string): number =>
-      (sync && entities?.find((entry) => entry.entity_id === entityId)?.volume_offset) || 0;
-    const step = this.config.volume_step && this.config.volume_step > 0 ? this.config.volume_step : 0;
-
-    targets.forEach((entity_id) => {
-      // Members can differ in capabilities, so check each target separately.
-      const supportsVolumeSet = entity_id === this._entityId
-        ? this.supportsVolumeSet
-        : typeof this.hass.states?.[entity_id]?.attributes?.volume_level !== 'undefined';
-      if (step && this.supportsVolumeSet && supportsVolumeSet) {
-        const volume = this.vol + (direction * step + offsetOf(entity_id) - offsetOf(this._entityId)) / 100;
-        this.callService(e, 'volume_set', {
-          entity_id,
-          volume_level: Math.min(Math.max(volume, 0), 1),
-        });
-      } else {
-        this.callService(e, direction > 0 ? 'volume_up' : 'volume_down', { entity_id });
+  toggleMute(e: Event): void {
+    for (const entity_id of this.volumeTargets) {
+      if (this.supportsFeature(Feature.VOLUME_MUTE, entity_id)) {
+        this.callService(e, 'volume_mute', { entity_id, is_volume_muted: !this.attributes.is_volume_muted });
       }
-    });
+    }
   }
 
-  seek(e: MouseEvent, pos: number): void {
-    this.callService(e, 'media_seek', { seek_position: pos });
+  toggleShuffle(e: Event): void {
+    this.callService(e, 'shuffle_set', { shuffle: !this.attributes.shuffle });
   }
 
-  jump(e: MouseEvent, amount: number): void {
-    const newPosition = this.progress + amount;
-    const clampedNewPosition = Math.min(Math.max(newPosition, 0), Number(this.mediaDuration) || newPosition);
-    this.callService(e, 'media_seek', { seek_position: clampedNewPosition });
+  toggleRepeat(e: Event): void {
+    const next = { off: 'all', all: 'one', one: 'off' };
+    this.callService(e, 'repeat_set', { repeat: next[this.attributes.repeat ?? 'off'] });
   }
 
-  // Configured speakers in the current group plus the card's own entity, or
-  // none if volume sync is off. The card's entity is always included because
-  // the next volume step starts from its level. Callers fall back to local
-  // control when this is empty.
-  private get syncedMembers(): string[] {
+  select(e: Event, attribute: 'source' | 'sound_mode', value: string): void {
+    this.callService(e, `select_${attribute}`, { [attribute]: value });
+  }
+
+  changeVolume(e: Event, direction: 1 | -1): void {
+    const step = this.config.volume_step;
+    for (const id of this.volumeTargets) {
+      const canSet = this.supportsFeature(Feature.VOLUME_SET, id);
+      if (step && step > 0 && canSet && this.supportsFeature(Feature.VOLUME_SET)) {
+        this.setTargetVolume(e, id, (this.attributes.volume_level ?? 0) + direction * step / 100);
+      } else if (canSet || this.supportsFeature(Feature.VOLUME_STEP, id)) {
+        this.callService(e, direction > 0 ? 'volume_up' : 'volume_down', { entity_id: id });
+      }
+    }
+  }
+
+  seek(e: Event, position: number): void {
+    if (!this.canSeek || !Number.isFinite(position)) return;
+    this.callService(e, 'media_seek', { seek_position: Math.max(0, Math.min(position, (this.attributes.media_duration ?? 0))) });
+  }
+
+  private get volumeTargets(): string[] {
     const { sync_volume, entities } = this.config.speaker_group;
-    if (!sync_volume || !entities) return [];
-    const members = this.group.filter((id) => entities.some((entry) => entry.entity_id === id));
-    return members.length > 0 ? [...new Set([this._entityId, ...members])] : [];
+    if (!sync_volume || !this.isGrouped) return [this.id];
+    const members = this.group.filter(id => id !== this.groupId &&
+      (!entities.length || entities.some(entry => entry.entity_id === id)));
+    return [...new Set([this.id, ...members])];
   }
 
-  setVolume(e: MouseEvent, volume: number): void {
-    const members = this.syncedMembers;
-    if (members.length > 0) {
-      members.forEach((entity) => {
-        const conf = this.config.speaker_group.entities?.find((entry) => entry.entity_id === entity);
+  private setTargetVolume(e: Event, entity_id: string, volume: number): void {
+    const { entities } = this.config.speaker_group;
+    const offset = (id: string) => entities.find(entry => entry.entity_id === id)?.volume_offset || 0;
+    const level = volume + (offset(entity_id) - offset(this.id)) / 100;
+    this.callService(e, 'volume_set', { entity_id, volume_level: Math.min(Math.max(level, 0), 1) });
+  }
 
-        let offsetVolume = volume;
-        if (conf?.volume_offset) {
-          offsetVolume += conf.volume_offset / 100;
-          if (offsetVolume > 1) offsetVolume = 1;
-          if (offsetVolume < 0) offsetVolume = 0;
-        }
-        this.callService(e, 'volume_set', {
-          entity_id: entity,
-          volume_level: offsetVolume,
-        });
-      });
-    } else {
-      this.callService(e, 'volume_set', {
-        entity_id: this._entityId,
-        volume_level: volume,
-      });
+  setVolume(e: Event, volume: number): void {
+    for (const id of this.volumeTargets) {
+      if (this.supportsFeature(Feature.VOLUME_SET, id)) this.setTargetVolume(e, id, volume);
     }
   }
 
-  handleGroupChange(e: Event, entity: string | string[], checked: boolean): void {
-    const { platform } = this;
-    const options: { entity_id: string | string[]; master?: string } = { entity_id: entity };
-    if (checked) {
-      options.master = this._entityId;
-      switch (platform) {
-        case PLATFORM.SOUNDTOUCH:
-          return this.handleSoundtouch(e, this.isGrouped ? 'ADD_ZONE_SLAVE' : 'CREATE_ZONE', entity);
-        case PLATFORM.SQUEEZEBOX:
-          return this.callService(
-            e,
-            'sync',
-            {
-              entity_id: this._entityId,
-              other_player: entity,
-            },
-            PLATFORM.SQUEEZEBOX,
-          );
-        case PLATFORM.MEDIAPLAYER:
-        case PLATFORM.LINKPLAY:
-        case PLATFORM.SONOS:
-          return this.callService(
-            e,
-            'join',
-            {
-              entity_id: this._entityId,
-              group_members: entity,
-            },
-            PLATFORM.MEDIAPLAYER,
-          );
-        case PLATFORM.HEOS:
-          return this.callService(
-            e,
-            'join',
-            {
-              entity_id: this._entityId,
-              group_members: this.group.concat(typeof entity === 'string' ? [entity] : entity),
-            },
-            PLATFORM.MEDIAPLAYER,
-          );
-        default:
-          return this.callService(e, 'join', options, platform);
-      }
-    } else {
-      switch (platform) {
-        case PLATFORM.SOUNDTOUCH:
-          return this.handleSoundtouch(e, 'REMOVE_ZONE_SLAVE', entity);
-        case PLATFORM.SQUEEZEBOX:
-          return this.callService(e, 'unsync', options, PLATFORM.SQUEEZEBOX);
-        case PLATFORM.MEDIAPLAYER:
-        case PLATFORM.LINKPLAY:
-        case PLATFORM.SONOS:
-          return this.callService(
-            e,
-            'unjoin',
-            {
-              entity_id: entity,
-            },
-            PLATFORM.MEDIAPLAYER,
-          );
-        case PLATFORM.HEOS:
-          return this.callService(
-            e,
-            'unjoin',
-            {
-              entity_id: typeof entity === 'string' ? entity : entity[0],
-            },
-            PLATFORM.MEDIAPLAYER,
-          );
-        default:
-          return this.callService(e, 'unjoin', options, platform);
-      }
-    }
+  join(e: Event, ids: string[]): void {
+    // Some integrations replace the group with the supplied members.
+    const members = new Set([...this.group, ...ids]);
+    members.delete(this.groupId);
+    if (members.size) this.callService(e, 'join', { entity_id: this.groupId, group_members: [...members] });
   }
 
-  handleSoundtouch(e: Event, service: string, entity: string | string[]): void {
-    return this.callService(
-      e,
-      service,
-      {
-        master: this.master,
-        slaves: entity,
-      },
-      PLATFORM.SOUNDTOUCH,
-      true,
-    );
+  unjoin(e: Event, entity_id: string | string[]): void {
+    this.callService(e, 'unjoin', { entity_id });
   }
 
-  toggleScript(e: MouseEvent, id: string, data: Record<string, string> = {}): void {
-    const [, name] = id.split('.');
-    this.callService(
-      e,
-      name,
-      {
-        ...data,
-      },
-      'script',
-    );
-  }
-
-  // eslint-disable-next-line  @typescript-eslint/no-explicit-any
-  toggleService(e: MouseEvent, id: string, data: Record<string, any> = {}): void {
+  callService(e: Event, service: string, inOptions?: Record<string, unknown>): void {
     e.stopPropagation();
-    const [domain, service] = id.split('.');
-    this.hass.callService(domain, service, {
-      ...data,
-    });
-  }
-
-  // TODO: type available services
-  // eslint-disable-next-line  @typescript-eslint/no-explicit-any
-  callService(e: Event, service: string, inOptions?: Record<string, any>, domain = 'media_player', omit = false): void {
-    e.stopPropagation();
-    this.hass.callService(domain, service, {
-      ...(!omit && { entity_id: this._entityId }),
+    this.hass.callService('media_player', service, {
+      entity_id: this.id,
       ...inOptions,
     });
   }

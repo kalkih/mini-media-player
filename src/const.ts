@@ -1,123 +1,72 @@
-const DEFAULT_HIDE = {
-  repeat: true,
-  shuffle: true,
-  power_state: true,
-  artwork_border: true,
-  icon_state: true,
-  sound_mode: true,
-  group_button: false,
-  runtime: true,
-  runtime_remaining: true,
-  volume: false,
-  volume_level: true,
-  controls: false,
-  play_pause: false,
-  play_stop: true,
-  prev: false,
-  next: false,
-  jump: true,
-  state_label: false,
-  progress: false,
-  icon: false,
-  name: false,
-  info: false,
+export const DEFAULT_VISIBILITY = {
+  embedded: false,
+  adaptive_color: false,
+  show_name: true,
+  show_icon: true,
+  state_color: false,
+  show_state: true,
+  show_source_name: false,
+  show_sound_mode_name: false,
+  show_volume_level: false,
 };
 
-const REPEAT_STATE = {
-  OFF: 'off',
-  ALL: 'all',
-  ONE: 'one',
-};
+export const CONTROLS = [
+  'previous', 'play_pause', 'play_stop', 'stop', 'next', 'shuffle', 'repeat', 'jump_backward', 'jump_forward',
+] as const;
+export const DEFAULT_CONTROLS = ['previous', 'play_pause', 'next'] as const;
+export const IDLE_STATES = ['idle', 'paused', 'standby'] as const;
 
-const ICON = {
-  DROPDOWN: 'mdi:chevron-down',
+export const GROUP_DISPLAYS = ['collapsed', 'expanded', 'always', 'hidden'] as const;
+export const DEFAULT_GROUP = { display: 'collapsed', show_count: true } as const;
+
+const BUTTON_VISIBILITY = ['auto', 'always', 'off'] as const;
+
+export const MODE_OPTIONS = {
+  power: ['toggle', 'on_off', 'off'],
+  media_browser: BUTTON_VISIBILITY,
+  source: BUTTON_VISIBILITY,
+  sound_mode: BUTTON_VISIBILITY,
+  info: ['off', 'auto', 'short', 'scroll'],
+  volume: ['off', 'slider', 'buttons'],
+  volume_button: ['mute', 'off', 'play_pause', 'play_stop', 'stop', 'next'],
+  progress: ['off', 'bar', 'time', 'remaining'],
+  artwork: ['thumbnail', 'cover', 'full_cover', 'full_cover_fit', 'material', 'off'],
+} as const;
+
+export const DEFAULT_MODES = {
+  artwork: 'thumbnail',
+  power: 'toggle',
+  media_browser: 'auto',
+  source: 'auto',
+  sound_mode: 'off',
+  info: 'auto',
+  volume: 'slider',
+  volume_button: 'mute',
+  progress: 'bar',
+  jump: 10,
+} as const;
+
+export const ICON = {
+  BROWSE_MEDIA: 'mdi:play-box-multiple',
+  SOUND_MODE: 'mdi:music-note-eighth',
+  SOURCE: 'mdi:login-variant',
   GROUP: 'mdi:speaker-multiple',
-  MENU: 'mdi:menu-down',
-  MUTE: {
-    true: 'mdi:volume-off',
-    false: 'mdi:volume-high',
-  },
+  MUTED: 'mdi:volume-off',
+  VOLUME: 'mdi:volume-high',
   NEXT: 'mdi:skip-next',
-  PLAY: {
-    true: 'mdi:pause',
-    false: 'mdi:play',
-  },
+  PLAY: 'mdi:play',
+  PAUSE: 'mdi:pause',
   POWER: 'mdi:power',
   PREV: 'mdi:skip-previous',
-  SEND: 'mdi:send',
   SHUFFLE: 'mdi:shuffle',
   REPEAT: {
-    [REPEAT_STATE.OFF]: 'mdi:repeat-off',
-    [REPEAT_STATE.ONE]: 'mdi:repeat-once',
-    [REPEAT_STATE.ALL]: 'mdi:repeat',
+    off: 'mdi:repeat-off',
+    one: 'mdi:repeat-once',
+    all: 'mdi:repeat',
   },
-  STOP: {
-    true: 'mdi:stop',
-    false: 'mdi:play',
-  },
+  STOP: 'mdi:stop',
   VOL_DOWN: 'mdi:volume-minus',
   VOL_UP: 'mdi:volume-plus',
   FAST_FORWARD: 'mdi:fast-forward',
   REWIND: 'mdi:rewind',
-};
-
-const UPDATE_PROPS = [
-  'entity',
-  'groupMgmtEntity',
-  '_overflow',
-  'break',
-  'thumbnail',
-  'prevThumbnail',
-  'edit',
-  'idle',
-  'cardHeight',
-  'backgroundColor',
-  'foregroundColor',
-];
-
-const MEDIA_DURATION_PROP = 'media_duration';
-
-const PROGRESS_PROPS = [MEDIA_DURATION_PROP, 'media_position', 'media_position_updated_at'];
-
-const BREAKPOINT = 420;
-
-const LABEL_SHORTCUT = 'Shortcuts...';
-
-const MEDIA_INFO = [
-  { attr: 'media_title' },
-  { attr: 'media_artist' },
-  { attr: 'media_series_title' },
-  { attr: 'media_season', prefix: 'S' },
-  { attr: 'media_episode', prefix: 'E' },
-  { attr: 'media_channel' },
-  { attr: 'app_name' },
-];
-
-const PLATFORM = {
-  SONOS: 'sonos',
-  SQUEEZEBOX: 'squeezebox',
-  BLUESOUND: 'bluesound',
-  SOUNDTOUCH: 'soundtouch',
-  MEDIAPLAYER: 'media_player',
-  HEOS: 'heos',
-  LINKPLAY: 'linkplay',
-};
-
-const CONTRAST_RATIO = 4.5;
-
-const COLOR_SIMILARITY_THRESHOLD = 150;
-
-export {
-  DEFAULT_HIDE,
-  ICON,
-  UPDATE_PROPS,
-  MEDIA_DURATION_PROP,
-  PROGRESS_PROPS,
-  BREAKPOINT,
-  LABEL_SHORTCUT,
-  MEDIA_INFO,
-  PLATFORM,
-  CONTRAST_RATIO,
-  COLOR_SIMILARITY_THRESHOLD,
-  REPEAT_STATE,
 };

@@ -1,3 +1,5 @@
+import type { CONTROLS, DEFAULT_VISIBILITY, GROUP_DISPLAYS, IDLE_STATES, MODE_OPTIONS } from '../const';
+
 /** A `name` option: a plain string, or name parts resolved from the registry. */
 export type EntityName = string | EntityNameItem | EntityNameItem[];
 
@@ -5,174 +7,109 @@ export type EntityNameItem =
   | { type: 'entity' | 'device' | 'area' | 'floor' }
   | { type: 'text'; text: string };
 
-export interface MiniMediaPlayerBaseConfiguration {
+type PlaybackControls = readonly (typeof CONTROLS)[number][];
+type PlayerOptions = PlayerModes & typeof DEFAULT_VISIBILITY & { controls: PlaybackControls };
+
+export type PlayerModes = {
+  [K in keyof typeof MODE_OPTIONS]: (typeof MODE_OPTIONS)[K][number];
+} & { jump: number };
+
+export interface CardConfig extends Partial<PlayerOptions> {
   type?: string;
   entity: string;
   name?: EntityName;
   icon?: string;
-  icon_image?: string;
-  tap_action?: MiniMediaPlayerAction;
-  group?: boolean;
-  hide?: MiniMediaPlayerHideConfiguration;
-  artwork?: 'default' | 'none' | 'cover' | 'full-cover' | 'material' | 'full-cover-fit';
-  adaptive_color?: boolean;
-  tts?: MiniMediaPlayerTTSConfiguration;
-  source?: 'default' | 'icon' | 'full';
-  sound_mode?: 'default' | 'icon' | 'full';
-  info?: 'default' | 'short' | 'scroll';
-  volume_stateless?: boolean;
+  tap_action?: TapAction;
+  tts?: TtsConfig;
+  state_content?: string | string[];
   volume_step?: number;
   max_volume?: number;
   min_volume?: number;
-  replace_mute?: 'play_pause' | 'stop' | 'play_stop' | 'next';
-  jump_amount?: number;
-  toggle_power?: boolean;
-  idle_view?: MiniMediaPlayerIdleViewConfiguration;
-  background?: string;
-  speaker_group?: MiniMediaPlayerSpeakerGroupBase;
-  shortcuts?: MiniMediaPlayerShortcuts;
-  scale?: number;
-
-  /**
-   * @internal Internal configuration options
-   */
-  collapse: boolean;
-  flow: boolean;
-
-  /**
-   * @deprecated The method should not be used
-   */
-  sonos?: MiniMediaPlayerSpeakerGroupBase;
+  idle_view?: IdleView;
+  speaker_group?: boolean | SpeakerGroupConfig;
+  shortcuts?: Shortcuts;
 }
 
-export interface MiniMediaPlayerConfiguration extends MiniMediaPlayerBaseConfiguration {
-  entity: string;
-  artwork: 'default' | 'none' | 'cover' | 'full-cover' | 'material' | 'full-cover-fit';
-  adaptive_color: boolean;
-  info: 'default' | 'short' | 'scroll';
-  group: boolean;
-  volume_stateless: boolean;
-  more_info: boolean;
-  source: 'default' | 'icon' | 'full';
-  sound_mode: 'default' | 'icon' | 'full';
-  toggle_power: boolean;
-  tap_action: MiniMediaPlayerAction;
-  jump_amount: number;
-  hide: MiniMediaPlayerHideConfiguration;
-  speaker_group: MiniMediaPlayerSpeakerGroup;
-  shortcuts: MiniMediaPlayerShortcuts;
+export type ResolvedConfig = Omit<CardConfig, 'speaker_group'> & PlayerOptions & {
+  tap_action: TapAction;
+  speaker_group: SpeakerGroup;
+  shortcuts: Shortcuts;
   max_volume: number;
   min_volume: number;
 
   collapse: boolean;
   flow: boolean;
-}
+};
 
-export interface MiniMediaPlayerShortcuts {
-  list?: MiniMediaPlayerShortcutItem[];
-  buttons?: MiniMediaPlayerShortcutItem[];
+export interface Shortcuts {
+  list?: Shortcut[];
+  buttons?: Shortcut[];
   hide_when_off?: boolean;
   columns?: 1 | 2 | 3 | 4 | 5 | 6;
-  column_height?: number;
   label?: string;
   attribute?: string;
-  align_text?: 'left' | 'right' | 'center';
 }
 
-export interface MiniMediaPlayerShortcutItem {
+export interface Shortcut {
   type: string;
   id: string;
   name?: string;
   icon?: string;
   image?: string;
   cover?: string;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  data?: Record<string, any>;
+  data?: Record<string, unknown>;
 }
 
-export interface MiniMediaPlayerIdleViewConfiguration {
-  when_idle?: boolean;
-  when_paused?: boolean;
-  when_standby?: boolean;
+export interface IdleView {
+  states?: (typeof IDLE_STATES)[number][];
   after?: number;
 }
 
-export interface MiniMediaPlayerTTSConfiguration {
-  platform: string;
-  language?: string;
-  entity_id?: string | 'all' | 'group' | string[];
-  volume?: number;
-  type?: string | 'tts' | 'announce' | 'push';
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  data?: Record<string, any>;
-}
+export type TtsConfig =
+  | {
+      entity: string | string[];
+      media_player_entity_id?: string | string[];
+      language?: string;
+      cache?: boolean;
+      options?: Record<string, unknown>;
+    }
+  | {
+      action: string;
+      data?: Record<string, unknown>;
+      message_field?: string;
+    };
 
-export interface MiniMediaPlayerAction {
-  action: MiniMediaPlayerActionEvent;
+export interface TapAction {
+  action: 'more-info' | 'navigate' | 'perform-action' | 'url' | 'fire-dom-event' | 'none';
   entity?: string;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  service?: Record<string, any>;
-  service_data?: string;
+  perform_action?: string;
+  data?: Record<string, unknown>;
+  target?: Record<string, unknown>;
   navigation_path?: string;
-  url?: string;
+  url_path?: string;
   new_tab?: boolean;
   haptic?: 'success' | 'warning' | 'failure' | 'light' | 'medium' | 'heavy' | 'selection';
 }
 
-export enum MiniMediaPlayerActionEvent {
-  MORE_INFO = 'more-info',
-  NAVIGATE = 'navigate',
-  CALL_SERVICE = 'call-service',
-  URL = 'url',
-  FIRE_DOM_EVENT = 'fire-dom-event',
-  NONE = 'none',
-}
-
-export interface MiniMediaPlayerSpeakerGroupBase {
-  entities: MiniMediaPlayerSpeakerGroupEntry[];
-  platform?: string;
+export interface SpeakerGroupConfig {
+  entities?: (string | Speaker)[];
   sync_volume?: boolean;
-  expanded?: boolean;
-  show_group_count?: boolean;
+  display?: (typeof GROUP_DISPLAYS)[number];
+  show_count?: boolean;
   icon?: string;
-  group_mgmt_entity?: string;
+  entity?: string;
   supports_master?: boolean;
 }
 
-export interface MiniMediaPlayerSpeakerGroup extends MiniMediaPlayerSpeakerGroupBase {
-  entities: MiniMediaPlayerSpeakerGroupEntry[];
-  platform: string;
-  show_group_count: boolean;
-  supports_master: boolean;
+export interface SpeakerGroup extends SpeakerGroupConfig {
+  entities: Speaker[];
+  enabled: boolean;
+  display: (typeof GROUP_DISPLAYS)[number];
+  show_count: boolean;
 }
 
-export interface MiniMediaPlayerSpeakerGroupEntry {
+export interface Speaker {
   entity_id: string;
-  name: string;
+  name?: string;
   volume_offset?: number;
-}
-
-interface MiniMediaPlayerHideConfiguration {
-  repeat: boolean;
-  shuffle: boolean;
-  power_state: boolean;
-  artwork_border: boolean;
-  icon_state: boolean;
-  sound_mode: boolean;
-  group_button: boolean;
-  runtime: boolean;
-  runtime_remaining: boolean;
-  volume: boolean;
-  volume_level: boolean;
-  controls: boolean;
-  play_pause: boolean;
-  play_stop: boolean;
-  prev: boolean;
-  next: boolean;
-  jump: boolean;
-  state_label: boolean;
-  progress: boolean;
-  icon: boolean;
-  name: boolean;
-  info: boolean;
 }

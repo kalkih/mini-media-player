@@ -1,556 +1,355 @@
 # Mini Media Player
 
-[![](https://img.shields.io/github/release/kalkih/mini-media-player.svg?style=flat-square)](https://github.com/kalkih/mini-media-player/releases/latest)
-[![](https://img.shields.io/travis/com/kalkih/mini-media-player?style=flat-square)](https://travis-ci.org/kalkih/mini-media-player)
+[![Release](https://img.shields.io/github/v/release/kalkih/mini-media-player?style=flat-square)](https://github.com/kalkih/mini-media-player/releases/latest)
+[![Build](https://github.com/kalkih/mini-media-player/actions/workflows/build.yml/badge.svg)](https://github.com/kalkih/mini-media-player/actions/workflows/build.yml)
 
-A minimalistic yet customizable media player card for [Home Assistant](https://github.com/home-assistant/home-assistant) Lovelace UI.
+A compact media player card for Home Assistant dashboards. Control playback, browse media, switch sources and group speakers from one card. Choose what to show in the visual editor or configure the card in YAML.
 
-Inspired by [Custom UI: Mini media player](https://community.home-assistant.io/t/custom-ui-mini-media-player/40135) and [custom-lovelace](https://github.com/ciotlosm/custom-lovelace).
-
-![Preview Image](https://user-images.githubusercontent.com/457678/47517460-9282d600-d888-11e8-9705-cf9ec3698c3c.png)
-
+[Install](#installation) · [Quick start](#quick-start) · [Configuration](#configuration) · [Upgrading from 1.x](#upgrading-from-1x) · [Development](#development)
 
 ## Installation
 
-### HACS (recommended)
+[![Open Mini Media Player in the Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=kalkih&repository=mini-media-player&category=plugin)
 
-This card is available in [HACS](https://github.com/hacs/integration) (Home Assistant Community Store).
+The card supports **Home Assistant 2026.9 or later**. The built-in [Marketplace](https://www.home-assistant.io/integrations/marketplace/) requires **2026.11 or later** and an administrator account.
 
-1. Install HACS if you don't have it already
-2. Open HACS in Home Assistant
-3. Go to "Frontend" section
-4. Click button with "+" icon
-5. Search for "Mini Media Player"
+1. Use the button above or open **Settings → Marketplace** and search for **Mini Media Player**.
+2. Select **Install**, review the version and confirm.
+3. Reload your browser. If Home Assistant requests a restart, do that first.
 
-### Manual install
+Marketplace registers the dashboard resource automatically. If you manage dashboard resources in YAML, copy the resource shown in the install dialog.
 
-#### UI mode
+Updates appear under **Settings → Updates**. If you're upgrading from 1.x, [review the configuration changes](#upgrading-from-1x) first.
 
-1. Download and copy `mini-media-player-bundle.js` from the [latest release](https://github.com/kalkih/mini-media-player/releases/latest) into your `config/www` directory.
-2. Go to Sidebar -> Settings -> Dashboards -> Menu (top right corner) -> Resources.
-3. Click on `+ ADD RESOURCE`.
-4. Type `/local/mini-media-player-bundle.js?v=1.17.0` below URL.
-5. Choose `JavaScript Module` below Resource Type.
-6. Accept.
+## Quick start
 
-#### YAML mode
+[Edit your dashboard](https://www.home-assistant.io/dashboards/cards/), select **Add card**, search for **Mini Media Player** and choose a media player. Select **Save** to use the defaults.
 
-1. Download and copy `mini-media-player-bundle.js` from the [latest release](https://github.com/kalkih/mini-media-player/releases/latest) into your `config/www` directory.
-2. Add a reference to `mini-media-player-bundle.js` inside your `configuration.yaml` or through the Home Assistant UI from the resource tab.
-
-```yaml
-lovelace:
-  resources:
-    - url: /local/mini-media-player-bundle.js?v=1.17.0
-      type: module
-```
-
-*To update the card to a new version after manual installation, update `mini-media-player-bundle.js` file from [latest release](https://github.com/kalkih/mini-media-player/releases/latest) and edit version of the card in your resources. You may need to empty the browsers cache if you have problems loading the updated card.*
-
-## Using the card
-
-### Options
-
-#### Card options
-| Name | Type | Default | Since | Description |
-|------|------|---------|-------|-------------|
-| type | string | **required** | v0.1 | `custom:mini-media-player`
-| entity | string | **required** | v0.1 | An entity_id from an entity within the `media_player` domain.
-| name | string / list | optional | v0.6 | Override the entity name. Accepts a [structured name](#structured-names) on Home Assistant 2026.4 and later.
-| icon | string | optional | v0.1 | Specify a custom icon from any of the available mdi icons.
-| icon_image | string | optional | v1.16.2 | Override icon with an image url
-| tap_action | [action object](#action-object-options) | true | v0.7.0 | Action on click/tap.
-| group | boolean | optional | v0.1 | Removes paddings, background color and box-shadow.
-| hide | object | optional | v1.0.0 | Manage visible UI elements, see [hide object](#hide-object) for available options.
-| artwork | string | default | v0.4 | `cover` to display current artwork in the card background, `full-cover` to display full artwork, `material` for alternate artwork display with dynamic colors, `none` to hide artwork, `full-cover-fit` for full cover without cropping.
-| adaptive_color | boolean | false | v1.17.0 | Extend the WCAG-contrast text color (already used by `material` artwork mode) to `cover`, `full-cover`, and `full-cover-fit`. Useful when the album art is light and the default white text/dropdown becomes unreadable. Off by default for backward compatibility.
-| tts | object | optional | v1.0.0 | Show Text-To-Speech input, see [TTS object](#tts-object) for available options.
-| source | string | optional | v0.7 | Change source select appearance, `icon` for just an icon, `full` for the full source name.
-| sound_mode | string | optional | v1.1.2 | Change sound mode select appearance, `icon` for just an icon, `full` for the full sound mode name.
-| info | string | optional | v1.0.0 | Change how the media information is displayed, `short` to limit media information to one row, `scroll` to scroll overflowing media info.
-| volume_stateless | boolean | false | v0.6 | Swap out the volume slider for volume up & down buttons.
-| volume_step | number | optional | v1.9.0 | Change the volume step size of the volume buttons and the volume slider (number between 1 - 100)<sup>[1](#option_foot1)</sup>.
-| max_volume | number | optional | v0.8.2 | Specify the max vol limit of the volume slider (number between 1 - 100).
-| min_volume | number | optional | v1.1.2 | Specify the min vol limit of the volume slider (number between 1 - 100).
-| replace_mute | string | optional | v0.9.8 | Replace the mute button, available options are `play_pause` (previously `play`), `stop`, `play_stop`, `next`.
-| jump_amount | number | 10 | v0.14.0 | Configure amount of seconds to skip/rewind for jump buttons.
-| toggle_power | boolean | true | v0.8.9 | Set to `false` to change the power button behaviour to `media_player.turn_on`/`media_player.turn_off`.
-| idle_view | object | optional | v1.0.0 | Display a less cluttered view when idle, See [Idle object](#idle-object) for available options.
-| background | string | optional | v0.8.6 | Background image, specify the image url `"/local/background-img.png"` e.g.
-| speaker_group | object | optional | v1.0.0 | Speaker group management/multiroom, see [Speaker group object](#speaker-group-object) for available options.
-| shortcuts | object | optional | v1.0.0 | Media shortcuts in a list or as buttons, see [Shortcut object](#shortcuts-object) for available options.
-| scale | number | optional | v1.5.0 | UI scale modifier, default is `1`.
-
-<a name="option_foot1"><sup>1</sup></a> Only supported on entities with `volume_level` attribute.
-
-#### Idle object
-| Name | Type | Default | Description |
-|------|------|---------|-------------|
-| when_idle | boolean | optional | Render the idle view when player state is `idle`.
-| when_paused | boolean | optional | Render the idle view when player state is `paused`
-| when_standby | boolean | optional | Render the idle view when player state is `standby`
-| after | string | optional | Specify a number (minutes) after which the card renders as idle *(only supported on platforms exposing `media_position_updated_at`)*.
-
-#### TTS object
-| Name | Type | Default | Description |
-|------|------|---------|-------------|
-| platform | string | **required** | Specify [TTS platform](https://www.home-assistant.io/components/tts/), e.g. `google_translate` or `amazon_polly`, `cloud` for Nabu Casa, `alexa`<sup>[1](#tts_foot1)</sup> for ["Alexa as Media Player"](https://community.home-assistant.io/t/echo-devices-alexa-as-media-player-testers-needed/58639), `ga`<sup>[2](#tts_foot2)</sup><sup>[3](#tts_foot3)</sup> for use with [Google Assistant Webserver](https://community.home-assistant.io/t/community-hass-io-add-on-google-assistant-webserver-broadcast-messages-without-interrupting-music/37274) or [Assistant Relay](https://github.com/greghesp/assistant-relay), `sonos`<sup>[2](#tts_foot2)</sup> for use with modified [sonos_say script](https://github.com/kalkih/mini-media-player/issues/86#issuecomment-465541825), `webos`<sup>[4](#tts_foot4)</sup>, `service`<sup>[5](#tts_foot5)</sup>.
-| language | string | optional | The output language.
-| entity_id | string/list | optional | The *entity_id* of the desired output entity or a list of *entity_id's*, can also be `all` to broadcast to all entities or `group` to target currently grouped speakers.
-| volume | float | optional | Volume level of tts output (0 - 1), only supported by platform `sonos`.
-| type | string | optional | `tts`, `announce` or `push`, defaults to `tts`, only supported by platform `alexa`, more info [here](https://github.com/custom-components/alexa_media_player/wiki/Configuration%3A-Notification-Component).
-| data | object | optional | Any additional data to pass with the notify command.
-
-<a name="tts_foot1"><sup>1</sup></a> Does not support the `language` option.
-
-<a name="tts_foot2"><sup>2</sup></a> Does not support `language` & `entity_id` options.
-
-<a name="tts_foot3"><sup>3</sup></a> Requires a custom notify service named `ga_broadcast`, see example below.
-
-```yaml
-# configuration.yaml
-notify:
-  - name: ga_broadcast
-    platform: rest
-    resource: http://[xxx.x.x.xxx]:5000/broadcast_message
-```
-
-<a name="tts_foot4"><sup>4</sup></a> Requires the card entity name to match the notify service name, if they don't match please specify the notify service name in the `entity_id` option.
-
-<a name="tts_foot5"><sup>5</sup></a> Specify `service` & `service_data` under the `data` option, specify `message_field` to use `message` for the service.
-
-```yaml
-type: custom:mini-media-player
-entity: media_player.xiaoai_speaker
-tts:
-  platform: service
-  data:
-    service: xiaomi_miot.intelligent_speaker
-    service_data:
-      execute: true
-      silent: true
-    message_field: text
-```
-
-For a TTS entity that uses `tts.speak`, use the `service` platform:
+In the code editor, only two fields are required. Replace the example entity with your own.
 
 ```yaml
 type: custom:mini-media-player
 entity: media_player.living_room
-tts:
-  platform: service
-  data:
-    service: tts.speak
-    service_data:
-      entity_id: tts.example_provider
-      media_player_entity_id: media_player.living_room
 ```
 
-Replace `tts.example_provider` with your TTS entity and both occurrences of
-`media_player.living_room` with your speaker. The service's `entity_id` selects
-the TTS provider; `media_player_entity_id` selects where to play the speech.
-The text entered in the card is sent as `message` automatically.
-
-#### Speaker group object
-See [Speaker group management](#speaker-group-management) for example usage.
-
-**Supported platforms**
-- sonos
-- soundtouch
-- musiccast
-- squeezebox<sup>[1](#speaker_foot1)</sup>
-- bluesound<sup>[1](#speaker_foot1)</sup>
-- snapcast<sup>[1](#speaker_foot1)</sup>
-- linkplay<sup>[2](#speaker_foot2)</sup>
-- media_player<sup>[3](#speaker_foot3)</sup>
-- heos
-
-| Name | Type | Default | Description |
-|------|------|---------|-------------|
-| entities | list | **required** | A list containing [speaker entities](#speaker-entity-object) of one of supported platforms, to enable group management of those speakers.
-| platform | string | 'sonos' | Any supported multiroom platform e.g. `sonos`, `soundtouch`, `bluesound`, see **supported platforms** above.
-| sync_volume | boolean | optional | Keep volume Synchronize between grouped speakers.
-| expanded | boolean | optional | Make the speaker group list expanded by default.
-| show_group_count | boolean | true | Have the number of grouped speakers displayed (if any) in the card name.
-| icon | string | optional | Override default group button icon *(any mdi icon)*.
-| group_mgmt_entity | string | optional | Override the player entity for the group management (Useful if you use a universal media_player as your entity but still want to use the grouping feature)
-| supports_master | boolean | optional | Set to false if your multiroom system does not define one of the media players as master. Defaults to `true` and has not to be set to false for `squeezebox` for backward compatibility.
-
-<a name="speaker_foot1"><sup>1</sup></a> All features are not yet supported.
-
-<a name="speaker_foot2"><sup>2</sup></a> No longer requires [custom component](https://github.com/nagyrobi/home-assistant-custom-components-linkplay#multiroom) since Home Assitant version 2024.08 Linkplay based devices are supported by the Linkplay core integration. The custom integration was supported at least until v1.69.9 of this Custom UI.
-
-<a name="speaker_foot3"><sup>3</sup></a> HomeAssistant added join/unjoin services to the media_player. Future official integrations will implement these services (which are slightly different from the ones, which are already supported by this card) instead of implementing them in their own domain.
-
-#### Speaker entity object
-| Name | Type | Default | Description |
-|------|------|---------|-------------|
-| entity_id | string | **required** | The *entity_id* for the speaker entity.
-| name | string | **required** | A display name.
-| volume_offset | number | optional | Volume offset *(0-100)* when used with `sync_volume`.
-
-#### Shortcuts object
-See [card with media shortcuts](#card-with-media-shortcuts) for example usage.
-
-| Name | Type | Default | Description |
-|------|------|---------|-------------|
-| list | list | optional | A list of [shortcut items](#shortcut-item-object) to be presented as a list, see shortcut item object.
-| buttons | list | optional | A list of [shortcut items](#shortcut-item-object) to be presented as buttons.
-| hide_when_off | boolean | false | Hide the shortcuts while the entity is off.
-| columns | integer (1-6) | 2 | Specify the max number of buttons per row.
-| column_height | number | optional | Specify the column height in pixels.
-| label | string | `shortcuts...` | Specify a custom default label for the shortcut dropdown.
-| attribute | string | optional | Specify any attribute exposed by the media player entity. The attribute value (if exists) is compared with shortcut `id`'s to distinguish selected/active shortcut<sup>[1](#shortcuts_foot1)</sup>.
-| align_text | string | optional | Specify alignment of button icon/text `left`, `right`, `center`.
-
-<a name="shortcuts_foot1"><sup>1</sup></a> Examples, `source` for active source or `sound_mode` for active sound mode.
-
-#### Shortcut item object
-| Name | Type | Default | Description |
-|------|------|---------|-------------|
-| name | string | optional | A display name.
-| icon | string | optional | A display icon *(any mdi icon)*.
-| image | string | optional | A display image.
-| cover | string | optional | A cover image (only supported for button shortcuts).
-| type | string | **required** | Type of shortcut. A media type: `music`, `tvshow`, `video`, `episode`, `channel`, `playlist` e.g. or an action type: `source`, `sound_mode`, `script` or `service`.
-| id | string | **required** | The media identifier. The format of this is component dependent. For example, you can provide URLs to Sonos & Cast but only a playlist ID to iTunes & Spotify. A source/(sound mode) name can also be specified to change source/(sound mode), use together with type `source`/`sound_mode`. If type `script` specify the script name here or `service` specify the `<domain>.<service>`.
-| data | list | optional | Extra service payload<sup>[1](#shortcut_foot1)</sup>.
-
-<a name="shortcut_foot1"><sup>1</sup></a> Only compatible with `script` & `service` shortcuts, useful for sending variables to script.
-
-#### Action object options
-| Name | Type | Default | Options | Description |
-|------|:----:|:-------:|:-----------:|-------------|
-| action | string | `more-info` | `more-info` / `navigate` / `call-service`  / `url` / `fire-dom-event` / `none` | Action to perform.
-| entity | string |  | Any entity id | Override default entity of `more-info`, when  `action` is defined as `more-info`.
-| service | string |  | Any service | Service to call (e.g. `media_player.toggle`) when `action` is defined as `call-service`.
-| service_data | object |  | Any service data | Service data to include with the service call (e.g. `entity_id: media_player.office`).
-| navigation_path | string |  | Any path | Path to navigate to (e.g. `/lovelace/0/`) when `action` is defined as `navigate`.
-| url | string |  | Any URL | URL to open when `action` is defined as `url`.
-| new_tab | boolean | `false` | `true` / `false` | Open URL in new tab when `action` is defined as `url`.
-| haptic | string |  | `success`, `warning`, `failure`, `light`, `medium`, `heavy`, `selection` | Haptic feedback for the IOS app.
-
-#### Hide object
-| Name | Type | Default | Description |
-|------|------|---------|-------------|
-| name | boolean | false | The name.
-| icon | boolean | false | The entity icon.
-| info | boolean | false | The media information.
-| power | boolean | false | The power button.
-| source | boolean | false | The source select.
-| sound_mode | boolean | true | The sound_mode select.
-| group_button | boolean | false | The group button.
-| controls | boolean | false | The media playback controls.
-| prev | boolean | false | The "previous" playback control button.
-| next | boolean | false | The "next" playback control button.
-| play_pause | boolean | false | The play/pause button in media playback controls.
-| play_stop | boolean | true | The play/stop button in media playback controls.
-| jump | boolean | true | The jump backwards/forwards buttons (entity needs to support progress).
-| volume | boolean | false | The volume controls.
-| volume_level | boolean | true | The current volume level in percentage.
-| mute | boolean | false | The mute button.
-| progress | boolean | false | The progress bar.
-| runtime | boolean | true | The media runtime indicators.
-| runtime_remaining | boolean | true | The media remaining runtime (requires `runtime` option to be visible).
-| artwork_border | boolean | true | The border of the `default` artwork picture.
-| power_state | boolean | true | Dynamic color of the power button to indicate on/off.
-| icon_state | boolean | true | Dynamic color of the entity icon to indicate entity state.
-| shuffle | boolean | true | The shuffle button (only for players with `shuffle_set` support).
-| repeat | boolean | true | The repeat button (only for players with `repeat_set` support).
-| state_label | boolean | false | State labels such as `Unavailable` & `Idle`.
-
-
-### Theme variables
-The following variables are available and can be set in your theme to change the appearence of the card.
-Can be specified by color name, hexadecimal, rgb, rgba, hsl, hsla, basically anything supported by CSS.
-
-| name | Default | Description |
-|------|---------|-------------|
-| mini-media-player-base-color | var(--primary-text-color) & var(--paper-item-icon-color) | The color of base text & buttons
-| mini-media-player-accent-color | var(--accent-color) | The accent color of UI elements
-| mini-media-player-icon-color | --mini-media-player-base-color, var(--paper-item-icon-color, #44739e) | The color for icons
-| mini-media-player-button-color | rgba(255,255,255,0.25) | The background color of shortcut and group buttons.
-| mini-media-player-overlay-color | rgba(0,0,0,0.5) | The color of the background overlay
-| mini-media-player-overlay-color-stop | 25% | The gradient stop of the background overlay
-| mini-media-player-overlay-base-color | white | The color of base text, icons & buttons while artwork cover is present
-| mini-media-player-overlay-accent-color | white | The accent color of UI elements while artwork cover is present
-| mini-media-player-media-cover-info-color | white | Color of the media information text while artwork cover is present
-| mini-media-player-background-opacity | 1 | Opacity of the background
-| mini-media-player-artwork-opacity | 1 | Opacity of cover artwork
-| mini-media-player-progress-height | 6px | Progressbar height
-| mini-media-player-scale | 1 | Scale of the card
-| mini-media-player-name-font-weight | 400 | Font weight of the entity name
-
-
-### Example usage
-
-#### Basic card
-<img src="https://user-images.githubusercontent.com/457678/52081816-771c1b00-259b-11e9-8c1e-cfd93ac3e66d.png" width="500px" alt="Basic card example" />
+For a compact music player with album art, a scrolling title and two source buttons, try this configuration. Replace the source names with ones your player offers.
 
 ```yaml
 type: custom:mini-media-player
-entity: media_player.kitchen_speakers
-```
-
-#### Compact card
-Setting either `volume` and/or `controls` to `true` in the `hide` option object will render the player as a single row.
-
-<img src="https://user-images.githubusercontent.com/457678/53042774-569efc80-3487-11e9-8242-03d388d40c34.png" width="500px" alt="Compact card example" />
-
-```yaml
-type: custom:mini-media-player
-entity: media_player.example
-icon: mdi:spotify
+entity: media_player.living_room
 artwork: cover
-hide:
-  volume: true
-  source: true
-  power_state: false
+adaptive_color: true
+info: scroll
+state_content: [media_artist, media_title]
+shortcuts:
+  buttons:
+    - { type: source, id: TV, name: TV, icon: 'mdi:television' }
+    - { type: source, id: Bluetooth, name: Bluetooth, icon: 'mdi:bluetooth' }
 ```
 
-#### Card with media shortcuts
-You can specify media shortcuts through the `shortcuts` option, either as a list or as buttons or why not both?
+## Configuration
 
-<img src="https://user-images.githubusercontent.com/457678/53040712-5e0fd700-3482-11e9-9990-6ca13b871f50.png" width="500px" alt="Card with media shortcuts example">
+[Content](#content) · [Appearance](#appearance) · [Header buttons](#header-buttons) · [Playback](#playback) · [Volume](#volume) · [Tap actions](#tap-actions) · [Shortcuts](#shortcuts) · [Speaker groups](#speaker-groups) · [Idle view](#idle-view) · [Text to speech](#text-to-speech) · [Theming](#theming)
+
+The sections below follow the visual editor. Drag items to reorder them. YAML snippets in this section extend the basic card unless they include their own `type`. Quote `'off'` so YAML treats it as a string.
+
+### Content
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `name` | Entity name | Custom text or a list of name parts. |
+| `icon` | Entity icon | Override the icon, for example `mdi:speaker`. |
+| `show_name` | `true` | Show the player name. |
+| `show_icon` | `true` | Show the icon or thumbnail. |
+| `show_state` | `true` | Show idle and unavailable labels. |
+| `info` | `auto` | Fit the layout automatically, use `short` for one line, `scroll` for long titles or `'off'` to hide media information. |
+| `state_content` | Automatic | One attribute or an ordered list of fields for the second line. |
+
+By default, the card shows the title, artist, series, season, episode and channel when available. Movies omit season and episode. The app name appears if all other fields are empty.
+
+With `state_content`, you can mix entity attributes with `state`, `last_changed` and `last_updated`. Empty fields are skipped. The card separates values with a middle dot, as in *Artist · Title · Album*.
+
+Use [structured names](https://contributors.home-assistant.io/frontend/reference/hass-object/#formatentityname) to follow renames in Home Assistant. Available parts are `entity`, `device`, `area`, `floor` and literal text such as `{ type: text, text: Speaker }`.
 
 ```yaml
-- entity: media_player.spotify
-  type: custom:mini-media-player
-  artwork: cover
-  source: icon
-  hide:
-    volume: true
-  shortcuts:
-    columns: 4 # Max buttons per row
-    buttons:
-      # Start predefined playlist
-      - icon: mdi:cat
-        type: playlist
-        id: spotify:user:XXXXXXX:playlist:37i9dQZF1DZ06evO2O09Hg # Where XXXXXXX is your User ID
-      # Change the source to bathroom
-      - icon: mdi:dog
-        type: source
-        id: Bathroom
-      # Trigger script
-      - icon: mdi:dog
-        type: script
-        id: script.script_name
-      # Trigger custom service
-      - name: Crooners Playlist
-        type: service
-        id: spotcast.start
-        data:
-          entity_id: media_player.googlehome1234
-          uri: spotify:playlist:37i9dQZF1DX9XiAcF7t1s5
-
-      ... # etc.
+name:
+  - type: area
+  - type: entity
+state_content: [media_artist, media_title, media_album_name]
 ```
-**Tip**:
-If you don't have Sonos, but want just a bit more control over playlists and so, a simple solution is to use the `type: service`-option, to trigger the`spotcast.start`-service.
 
-Remember to add the [required data](https://github.com/fondberg/spotcast#call-the-service), for spotcast to work. Also, kindly note that the [spotcast](https://github.com/fondberg/spotcast) custom component is required, for this to work. It's available in HACS.
+### Appearance
 
-#### Grouped cards
-Set the `group` option to `true` when nesting mini media player cards inside other cards that already have margins/paddings.
+| Option | Default | Description |
+| --- | --- | --- |
+| `artwork` | `thumbnail` | Choose how to display the current artwork. |
+| `adaptive_color` | `false` | Adjust text contrast in the three cover modes. |
+| `state_color` | `false` | Use the accent color for the active player's icon. |
+| `embedded` | `false` | Remove the background, border and shadow and reduce padding inside a parent card. |
 
-<img src="https://user-images.githubusercontent.com/457678/52081831-800cec80-259b-11e9-9b35-63b23805c879.png" width="500px" alt="Grouped cards example" />
+| Artwork mode | Result |
+| --- | --- |
+| `thumbnail` | Replace the entity icon with the artwork. |
+| `cover` | Place the artwork behind the controls. |
+| `full_cover` | Expand the card and crop the artwork to fill it. |
+| `full_cover_fit` | Fit the entire image without cropping. |
+| `material` | Show artwork on the right and match the background and text to its colors. |
+| `'off'` | Keep the entity icon and hide artwork. |
+
+### Header buttons
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `power` | `toggle` | Call `media_player.toggle`, use `on_off` for separate on and off commands or `'off'` to hide the button. |
+| `media_browser` | `auto` | Open the Home Assistant media browser for this player. |
+| `source` | `auto` | Choose a source from a searchable list. |
+| `show_source_name` | `false` | Show the current source next to its icon. |
+| `sound_mode` | `'off'` | Choose a sound mode. |
+| `show_sound_mode_name` | `false` | Show the current sound mode next to its icon. |
+
+For `media_browser`, `source` and `sound_mode`, `auto` hides the button when the player is off, unavailable or in [idle view](#idle-view). Use `always` to keep it visible whenever the feature is available, or `'off'` to hide it. Pickers require a nonempty list from the player.
+
+### Playback
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `controls` | `[previous, play_pause, next]` | Ordered list of buttons. Use `[]` to hide playback controls. |
+| `progress` | `bar` | Show the bar alone, add elapsed and total time with `time`, include time left with `remaining` or hide progress with `'off'`. |
+| `jump` | `10` | Seconds per skip button press. |
+
+Choose each control at most once. Available controls are `previous`, `play_pause`, `play_stop`, `stop`, `next`, `shuffle`, `repeat`, `jump_backward` and `jump_forward`. Playback and power buttons appear only when the player supports the corresponding action. Players with an assumed state show separate play and pause buttons for `play_pause`.
+
+For podcasts, add 30-second skips and time remaining. Skip buttons require progress tracking and seek support. Without seek support, the progress bar is read-only.
+
+```yaml
+controls: [jump_backward, play_pause, jump_forward]
+jump: 30
+progress: remaining
+```
+
+### Volume
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `volume` | `slider` | Choose `slider`, `buttons` or `'off'`. Players that only support volume steps use buttons automatically. |
+| `volume_button` | `mute` | Action beside the volume control. Choose `mute`, `play_pause`, `play_stop`, `stop`, `next` or `'off'`. |
+| `show_volume_level` | `false` | Show the volume percentage. |
+| `volume_step` | Player default | Step in percentage points (1–100) for players that support setting a level. The slider defaults to 1. |
+| `min_volume` | `0` | Lower end of the slider, in percent. |
+| `max_volume` | `100` | Upper end of the slider, in percent. |
+
+For a single row, set `volume: 'off'` to keep playback controls or `controls: []` to keep volume controls. When embedding multiple players, set `embedded: true` on each one.
 
 ```yaml
 type: entities
 entities:
   - type: custom:mini-media-player
-    entity: media_player.multiroom_player
-    group: true
-    source: icon
-    info: short
-    hide:
-      volume: true
-      power: true
+    entity: media_player.living_room
+    embedded: true
+    volume: 'off'
   - type: custom:mini-media-player
-    entity: media_player.kitchen_speakers
-    group: true
-    hide:
-      controls: true
-  - type: custom:mini-media-player
-    entity: media_player.bathroom_speakers
-    group: true
-    hide:
-      controls: true
-  - type: custom:mini-media-player
-    entity: media_player.bedroom_speakers
-    group: true
-    hide:
-      controls: true
-  - type: custom:mini-media-player
-    entity: media_player.patio_speakers
-    group: true
-    hide:
-      controls: true
+    entity: media_player.kitchen
+    embedded: true
+    controls: []
 ```
 
-#### Stacked cards
-By using vertical and horizontal stacks, you can achieve many different setups.
+### Tap actions
 
-<img src="https://user-images.githubusercontent.com/457678/52081830-800cec80-259b-11e9-9a77-0e8585c3f71c.png" width="500px" alt="Stacked cards example" />
+Tapping the card opens the player's details by default. Set `tap_action.action` to change this behavior.
+
+| Action | Settings |
+| --- | --- |
+| `more-info` | Set `entity` to open details for a different entity. |
+| `perform-action` | Set `perform_action` to an action ID and optionally supply `target` and `data`. |
+| `navigate` | Set `navigation_path` to a dashboard path. |
+| `url` | Set `url_path` and optionally `new_tab: true`. |
+| `fire-dom-event` | Dispatch an `ll-custom` event with the action configuration (YAML only). |
+| `none` | Disable the card tap. |
 
 ```yaml
-- type: horizontal-stack
-  cards:
-    - entity: media_player.tv_livingroom
-      type: custom:mini-media-player
-      info: short
-      artwork: cover
-      hide:
-        mute: true
-        icon: true
-        power_state: false
-    - entity: media_player.tv_bedroom
-      type: custom:mini-media-player
-      info: short
-      artwork: cover
-      hide:
-        mute: true
-        icon: true
-        power_state: false
-- type: horizontal-stack
-  cards:
-    - entity: media_player.cc_patio
-      type: custom:mini-media-player
-      hide:
-        icon: true
-    - entity: media_player.cc_kitchen
-      type: custom:mini-media-player
-      hide:
-        icon: true
-    - entity: media_player.cc_bath
-      type: custom:mini-media-player
-      hide:
-        icon: true
+tap_action:
+  action: perform-action
+  perform_action: media_player.media_play_pause
+  target:
+    entity_id: media_player.living_room
 ```
 
-#### Speaker group management
-Specify all your speaker entities in a list under the option `speaker_group` -> `entities`. They obviously need to be of the same platform.
+For haptic feedback in supported apps, set `tap_action.haptic` in YAML to `success`, `warning`, `failure`, `light`, `medium`, `heavy` or `selection`.
 
-* The card does only allow changes to be made to groups where the entity of the card is the coordinator/master speaker.
-* Checking a speakers in the list will make it join the group of the card entity. (*`media_player.sonos_office`* in the example below).
-* Unchecking a speaker in the list will remove it from any group it's a part of.
+### Shortcuts
 
-<img src="https://user-images.githubusercontent.com/457678/52181170-53511300-27ef-11e9-9d54-aa9c84a96168.gif" width="500px" alt="sonos group management example">
+Use `shortcuts.buttons` for frequent actions and `shortcuts.list` for a searchable menu. You can use both on the same card.
 
 ```yaml
-type: custom:mini-media-player
-entity: media_player.sonos_office
-hide:
-  power: true
-  icon: true
-  source: true
+shortcuts:
+  columns: 2
+  buttons:
+    - name: Morning
+      icon: mdi:weather-sunny
+      type: service
+      id: script.morning_music
+      data:
+        entity_id: media_player.living_room
+    - name: Cinema
+      type: sound_mode
+      id: Movie
+  label: Sources
+  list:
+    - { type: source, id: TV }
+    - { type: source, id: Bluetooth }
+```
+
+Each item needs a `type` and an `id`. For `source` and `sound_mode`, use the exact name reported by the player. For `service`, use a full action ID and pass any parameters in `data` (YAML only). Other types, such as `music`, `playlist`, `channel` and `video`, go to `media_player.play_media` with the media ID or URL.
+
+- Add a `name` or `icon` to each button. Buttons also accept an `image` URL and a background `cover` URL.
+- `columns` sets the maximum number of buttons per row (1–6, default 2). The menu `label` defaults to the localized name for shortcuts.
+- `hide_when_off: true` hides shortcuts when the player is off. They remain visible in idle view.
+- Source and sound mode shortcuts highlight the current selection automatically. In YAML, set `shortcuts.attribute` to compare every item ID with a different player attribute.
+
+### Speaker groups
+
+Set `speaker_group: true` to discover speakers from the same integration that support [grouping](https://www.home-assistant.io/actions/media_player.join/). Select the group button to add or remove speakers. **Group all** adds available speakers and keeps existing members. **Leave** removes the current player. **Ungroup** dissolves the entire group, including members outside a custom list.
+
+For a fixed list with synchronized volume, use a group object.
+
+```yaml
 speaker_group:
-  platform: sonos
-  show_group_count: true
+  display: expanded
+  sync_volume: true
   entities:
-    - entity_id: media_player.sonos_office
-      name: Sonos Office
-    - entity_id: media_player.sonos_livingroom
-      name: Sonos Livingroom
-    - entity_id: media_player.sonos_kitchen
-      name: Sonos Kitchen
-    - entity_id: media_player.sonos_bathroom
-      name: Sonos Bathroom
-    - entity_id: media_player.sonos_bedroom
-      name: Sonos Bedroom
+    - media_player.living_room
+    - entity_id: media_player.kitchen
+      name: Kitchen
+      volume_offset: 5
 ```
 
-If you are planning to use the `speaker_group` option in several cards, creating a separate yaml file for the list is highly recommended, this will result in a less cluttered `ui-lovelace.yaml` and also make the list easier to manage and maintain.
-You then simply reference the file containing the list using `entities: !include filename.yaml` for every occurrence of `entities` in your `ui-lovelace.yaml`.
+| Option | Default | Description |
+| --- | --- | --- |
+| `display` | `collapsed` | Start `collapsed` or `expanded` with a toggle button. Use `always` for an open list without a button, or `hidden` to hide both. |
+| `entities` | Automatic | Ordered speaker IDs or objects with `entity_id`, optional `name` and optional `volume_offset` in percentage points (YAML only). |
+| `sync_volume` | `false` | Sync volume and mute with current group members, limited to listed speakers if specified. Works with `display: hidden`. |
+| `show_count` | `true` | Show the number of additional group members next to the player name. |
+| `icon` | `mdi:speaker-multiple` | Group button icon. |
+| `entity` | Card entity | Use a different player for group membership and discovery (YAML only). |
+| `supports_master` | `false` | When the integration lists the coordinator first, restrict group changes to that player. Other players can still leave (YAML only). |
 
-This is however only possible when you have lovelace mode set to yaml in your HA configuration, see [Lovelace YAML mode](https://www.home-assistant.io/lovelace/yaml-mode/) for more info.
+### Idle view
 
-### Structured names
+Use `idle_view.states` to simplify the card immediately in selected states (`idle`, `paused` or `standby`). The optional `after` timeout works independently. It counts minutes since `media_position_updated_at` while playback is inactive and requires the player to report that timestamp.
 
-*Requires Home Assistant 2026.4 or later. On earlier versions a structured `name` falls back to the entity's friendly name.*
-
-Home Assistant composes an entity's display name out of its registry context
-(entity, device, area, floor) rather than one `friendly_name` string. `name` can
-be a list of those parts instead of a plain string, so it keeps following renames
-and matches what the built-in cards show:
+This example enters idle view immediately on idle or standby, and after five minutes on pause.
 
 ```yaml
-type: custom:mini-media-player
-entity: media_player.living_room_speaker
-name:
-  - type: area
-  - type: entity
+idle_view:
+  states: [idle, standby]
+  after: 5
 ```
 
-Available part types are `entity`, `device`, `area`, `floor`, and
-`text` (a literal, written as `{type: text, text: Speaker}`). Parts that resolve to
-nothing are dropped. A plain string `name` keeps working exactly as before.
+### Text to speech
 
-See the [Home Assistant developer documentation](https://developers.home-assistant.io/docs/frontend/data#hassformatentitynamestateobj-name-options) for details.
+Select a speech provider in the editor or set `tts.entity` to a TTS entity. The card sends your text to [`tts.speak`](https://www.home-assistant.io/actions/tts.speak/) and plays it on the card's player.
+
+```yaml
+tts:
+  entity: tts.example_provider
+  language: en
+```
+
+The provider supplies the default language. In YAML, use `media_player_entity_id` to change the output, `cache` to control caching and `options` for provider-specific settings.
+
+For a custom action, use `tts.action` instead of `tts.entity`. The card passes the text as `message` and the player as `entity_id`. Use `message_field` to change the text field. If `data` contains `entity_id`, `target` or `media_player_entity_id`, the card uses that target.
+
+For example, if your Home Assistant script accepts `message` and `entity_id`, use its action ID.
+
+```yaml
+tts:
+  action: script.announce_message
+```
+
+```yaml
+tts:
+  action: notify.alexa_media
+  data:
+    target: media_player.echo
+    data:
+      type: announce
+```
+
+Selecting a provider in the editor replaces a custom action. Clearing the provider removes the entire `tts` section.
+
+### Theming
+
+Set these variables in your Home Assistant theme. Colors follow the active theme unless overridden. Adaptive artwork colors take precedence when available.
+
+| Variable | Controls |
+| --- | --- |
+| `mini-media-player-base-color` | Text and controls |
+| `mini-media-player-accent-color` | Active controls and progress |
+| `mini-media-player-icon-color` | Entity icon |
+| `mini-media-player-button-color` | Filled buttons and the TTS field over artwork |
+| `mini-media-player-overlay-color` | Artwork overlay, default `rgba(0, 0, 0, 0.5)` |
+| `mini-media-player-overlay-color-stop` | Full cover gradient stop, default `25%` |
+| `mini-media-player-overlay-base-color` | Text and icons over artwork, default white |
+| `mini-media-player-overlay-accent-color` | Accent over artwork |
+| `mini-media-player-media-cover-info-color` | Media information over artwork |
+| `mini-media-player-background-opacity` | Card background opacity, default `1` |
+| `mini-media-player-artwork-opacity` | Artwork opacity, default `1` |
+| `mini-media-player-progress-height` | Progress bar height, default `6px` or `4px` when embedded |
+| `mini-media-player-button-size` | Main button size, default `48px` at scale 1 |
+| `mini-media-player-name-font-weight` | Player name weight, defaults to the Tile card weight |
+| `mini-media-player-scale` | Overall scale, default `1` |
+
+## Upgrading from 1.x
+
+**Update existing cards manually.** Back up your dashboard YAML before upgrading to 2.x. The card no longer translates old settings automatically.
+
+| Previous setting | New configuration |
+| --- | --- |
+| `group` | Rename to `embedded`. Speaker grouping uses `speaker_group`. |
+| `hide.name`, `hide.icon`, `hide.state_label` | Invert the values and use `show_name`, `show_icon`, `show_state`. |
+| `hide.icon_state`, `hide.volume_level` | Invert the values and use `state_color`, `show_volume_level`. |
+| `hide.power`, `show_power`, `toggle_power` | Use `power: 'off'` to hide the button, `power: on_off` for separate commands or `power: toggle` for the default. |
+| `hide.source`, `hide.sound_mode`, `hide.info` | Set `source`, `sound_mode` or `info` to `'off'`. Replace `info: default` with `info: auto`. |
+| `source` or `sound_mode` set to `default`, `icon` or `full` | Use `always` for continuous visibility or `auto` for active players only. For `full`, enable `show_source_name` or `show_sound_mode_name`. |
+| `sound_mode: auto` | Visibility now follows player activity. Enable `show_sound_mode_name` to show the name. |
+| `artwork` | Rename `default` to `thumbnail`, `full-cover` to `full_cover`, `full-cover-fit` to `full_cover_fit` and `none` to `'off'`. |
+| `hide.controls`, individual playback flags, `playback` | List the buttons you want in [`controls`](#playback). Use `controls: []` to hide them all. |
+| `hide.progress`, `hide.runtime`, `hide.runtime_remaining` | Choose a `progress` mode. |
+| `hide.jump`, `jump_amount` | Add `jump_backward` or `jump_forward` to `controls` and set `jump` in seconds. |
+| `hide.volume`, `volume_stateless` | Choose `volume: 'off'`, `slider` or `buttons`. |
+| `hide.mute`, `replace_mute` | Choose `volume_button`. Replace `play` with `play_pause`. |
+| `idle_view.when_idle`, `when_paused`, `when_standby` | List enabled states in `idle_view.states`. Keep `idle_view.after` for a timeout. |
+| Shortcut `type: script` | Use `type: service` with a full ID such as `script.morning_music`. Supply `data.entity_id` if the script expects the player ID. |
+| `speaker_group.expanded`, `speaker_group.show_button`, `hide.group_button` | Choose [`speaker_group.display`](#speaker-groups). Use `collapsed` or `expanded` with a button, `hidden` or `always` without one. |
+| `speaker_group.show_group_count`, `speaker_group.group_mgmt_entity` | Rename to `speaker_group.show_count` and `speaker_group.entity`. |
+| `sonos`, `speaker_group.platform` | Use `speaker_group` without a platform. Bose SoundTouch zone commands are no longer supported. |
+| `tts.platform` | Choose [`tts.entity` or `tts.action`](#text-to-speech). Replace `entity_id: group` with explicit targets. |
+| `tap_action` with `call-service`, `service`, `service_data` | Use `action: perform-action`, `perform_action` and `data`. Rename `tap_action.url` to `url_path`. |
+| `scale` | Set `mini-media-player-scale` in your theme. |
+
+Remove `background`, `icon_image`, `hide.artwork_border`, `hide.power_state`, `shortcuts.column_height` and `shortcuts.align_text`.
+
+## Troubleshooting
+
+- **Card missing after installation or update?** Check that Marketplace lists Mini Media Player as installed, then reload the browser. If you manage resources in YAML, verify the resource shown by Marketplace.
+- **Missing controls?** Check the player's supported features and [header visibility](#header-buttons). Source and sound mode pickers need `source_list` and `sound_mode_list` respectively.
+- **No progress bar?** Check that the player reports `media_position`, `media_position_updated_at` and `media_duration`.
 
 ## Development
-*If you plan to contribute back to this repo, please fork & create the PR against the [dev](https://github.com/kalkih/mini-media-player/tree/dev) branch.*
 
-**Clone this repository into your `config/www` folder using git.**
+Use Node.js 22.12 or newer and npm. The project uses Node.js 24 in CI. Open pull requests against [`dev`](https://github.com/kalkih/mini-media-player/tree/dev).
 
- ```console
-$ git clone https://github.com/kalkih/mini-media-player.git
+```sh
+git clone --branch dev https://github.com/kalkih/mini-media-player.git
+cd mini-media-player
+npm ci
+npm run build
 ```
 
-**Add a reference to the card in your `ui-lovelace.yaml`.**
+`npm run build` runs lint and type checks, then writes `dist/mini-media-player-bundle.js`. Use `npm start` to watch files and serve the unminified bundle on port 5059. The development server allows cross-origin requests, so use it on a trusted network.
 
-```yaml
-resources:
-  - url: /local/mini-media-player/dist/mini-media-player-bundle.js
-    type: module
-```
+## Credits and license
 
-### Instructions
+Inspired by [Custom UI: Mini media player](https://community.home-assistant.io/t/custom-ui-mini-media-player/40135) by @c727 and [custom-lovelace](https://github.com/ciotlosm/custom-lovelace) by @ciotlosm.
 
-*Requires `nodejs` & `npm`*
-
-1. Move into the `mini-media-player` repo, checkout the *dev* branch & install dependencies.
-```console
-$ cd mini-media-player && git checkout dev && npm install
-```
-
-2. Make changes to the source
-
-3. Build the source by running
-```console
-$ npm run build
-```
-
-4. Refresh the browser to see changes
-
-    *Make sure cache is cleared or disabled*
-
-5. *(Optional)* Watch the source and automatically rebuild on save
-```console
-$ npm run watch
-```
-
-*The new `mini-media-player-bundle.js` will be build and ready inside `/dist`.*
-
-
-## Getting errors?
-Make sure you have `javascript_version: latest` in your `configuration.yaml` under `frontend:`.
-
-Make sure you have the latest version of `mini-media-player-bundle.js`.
-
-If you have issues after updating the card, try clearing your browsers cache or restart Home Assistant.
-
-If you are getting "Custom element doesn't exist: mini-media-player" or running older browsers try replacing `type: module` with `type: js` in your resource reference, like below.
-
-```yaml
-resources:
-  - url: ...
-    type: js
-```
-
-## Inspiration
-- [@ciotlosm](https://github.com/ciotlosm) - [custom-lovelace](https://github.com/ciotlosm/custom-lovelace)
-- [@c727](https://github.com/c727) - [Custom UI: Mini media player](https://community.home-assistant.io/t/custom-ui-mini-media-player/40135)
-
-## License
-This project is under the MIT license.
+[MIT License](LICENSE)

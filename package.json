@@ -1,6 +1,6 @@
 {
   "name": "mini-media-player",
-  "version": "1.17.0",
+  "version": "2.0.0-b0",
   "description": "A minimalistic yet customizable media player card for Home Assistant Lovelace UI",
   "keywords": [
     "home-assistant",
@@ -11,43 +11,30 @@
     "media",
     "custom-cards"
   ],
-  "main": "src/main.js",
-  "module": "src/main.js",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "repository": "git@github.com:kalkih/mini-media-player.git",
   "author": "Karl Kihlström <mrkihlstrom@gmail.com>",
   "license": "MIT",
   "dependencies": {
-    "home-assistant-js-websocket": "9.5.0",
-    "lit": "^3.3.1",
-    "node-vibrant": "4.0.3",
-    "resize-observer-polyfill": "1.5.1"
+    "@vibrant/image": "^4.0.4",
+    "@vibrant/image-browser": "^4.0.4",
+    "@vibrant/quantizer-mmcq": "^4.0.4",
+    "lit": "^3.3.3"
   },
   "devDependencies": {
-    "@babel/core": "^7.15.0",
-    "@babel/plugin-proposal-class-properties": "^7.14.5",
-    "@babel/plugin-proposal-decorators": "^7.14.5",
-    "@rollup/plugin-json": "^4.1.0",
-    "@typescript-eslint/eslint-plugin": "^4.33.0",
-    "@typescript-eslint/parser": "^4.33.0",
-    "eslint": "^7.32.0",
-    "eslint-config-airbnb-base": "^14.2.1",
-    "eslint-config-prettier": "^8.3.0",
-    "eslint-plugin-import": "^2.24.0",
-    "eslint-plugin-prettier": "^4.0.0",
-    "prettier": "^2.4.1",
-    "rollup": "^2.58.0",
-    "rollup-plugin-babel": "^4.4.0",
-    "rollup-plugin-commonjs": "^10.1.0",
-    "rollup-plugin-node-resolve": "^5.2.0",
-    "rollup-plugin-serve": "^1.1.0",
-    "rollup-plugin-terser": "^7.0.2",
-    "rollup-plugin-typescript2": "^0.31.2",
-    "typescript": "^4.4.3"
+    "esbuild": "^0.28.2",
+    "home-assistant-js-websocket": "^9.11.0",
+    "oxlint": "^1.98.0",
+    "typescript": "^7.1.2"
   },
   "scripts": {
-    "start": "rollup -c rollup.config.dev.js --watch",
-    "build": "npm run lint && npm run rollup",
-    "lint": "eslint src/*.ts",
-    "rollup": "rollup -c"
+    "start": "node build.js --watch",
+    "build": "npm run lint && npm run typecheck && node build.js",
+    "lint": "oxlint --deny-warnings src build.js",
+    "typecheck": "tsc --noEmit"
   }
 }
