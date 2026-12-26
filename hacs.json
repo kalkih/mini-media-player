@@ -1,4 +1,5 @@
 {
   "name": "Mini Media Player",
+  "homeassistant": "2026.9.0",
   "filename": "mini-media-player-bundle.js"
 }

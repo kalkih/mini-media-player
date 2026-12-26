@@ -1,110 +1,73 @@
-import {
-  Connection,
+import type {
   Context,
-  HassConfig,
   HassEntities,
   HassEntityAttributeBase,
   HassEntityBase,
-  HassServices,
   HassServiceTarget,
-  MessageBase,
 } from 'home-assistant-js-websocket';
+import type { EntityName } from './config/types';
+
+declare global {
+  interface Window {
+    customCards?: Record<string, unknown>[];
+    loadCardHelpers(): Promise<{ importMoreInfoControl(domain: string): void }>;
+  }
+}
 
 export interface HomeAssistant {
-  // eslint-disable-next-line  @typescript-eslint/no-explicit-any
-  hassUrl(picture: any);
-  connection: Connection;
-  connected: boolean;
+  localize(key: string): string;
+  formatEntityName?(entity: MediaPlayerEntity, name?: EntityName): string;
+  formatEntityState?(entity: MediaPlayerEntity): string;
+  formatEntityAttributeValue?(entity: MediaPlayerEntity, attribute: string, value?: unknown): string;
+  hassUrl(picture: string): string;
   states: HassEntities;
-  services: HassServices;
-  config: HassConfig;
-  panelUrl: string;
-  // i18n
-  // current effective language in that order:
-  //   - backend saved user selected language
-  //   - language in local app storage
-  //   - browser language
-  //   - english (en)
   language: string;
-  // local stored language, keep that name for backward compatibility
-  selectedLanguage: string | null;
-  translationMetadata: TranslationMetadata;
-  vibrate: boolean;
-  resources: Resources;
+  entities?: Record<string, { platform: string }>;
+  devices?: unknown;
+  areas?: unknown;
+  floors?: unknown;
   callService(
-    domain: ServiceCallRequest['domain'],
-    service: ServiceCallRequest['service'],
-    serviceData?: ServiceCallRequest['serviceData'],
-    target?: ServiceCallRequest['target'],
-  ): Promise<ServiceCallResponse>;
-  callApi<T>(
-    method: 'GET' | 'POST' | 'PUT' | 'DELETE',
-    path: string,
-    // eslint-disable-next-line  @typescript-eslint/no-explicit-any
-    parameters?: Record<string, any>,
-    headers?: Record<string, string>,
-  ): Promise<T>;
-  // eslint-disable-next-line  @typescript-eslint/no-explicit-any
-  fetchWithAuth(path: string, init?: Record<string, any>): Promise<Response>;
-  sendWS(msg: MessageBase): void;
-  callWS<T>(msg: MessageBase): Promise<T>;
+    domain: string,
+    service: string,
+    serviceData?: Record<string, unknown>,
+    target?: HassServiceTarget,
+  ): Promise<{ context: Context }>;
 }
 
-export interface Translation {
-  nativeName: string;
-  isRTL: boolean;
-  hash: string;
+export const enum MediaPlayerFeature {
+  PAUSE = 1,
+  SEEK = 2,
+  VOLUME_SET = 4,
+  VOLUME_MUTE = 8,
+  PREVIOUS_TRACK = 16,
+  NEXT_TRACK = 32,
+  TURN_ON = 128,
+  TURN_OFF = 256,
+  VOLUME_STEP = 1024,
+  STOP = 4096,
+  PLAY = 16384,
+  SHUFFLE_SET = 32768,
+  BROWSE_MEDIA = 131072,
+  REPEAT_SET = 262144,
+  GROUPING = 524288,
 }
 
-export interface TranslationMetadata {
-  fragments: string[];
-  translations: {
-    [lang: string]: Translation;
-  };
-}
-
-export interface ServiceCallRequest {
-  domain: string;
-  service: string;
-  // eslint-disable-next-line  @typescript-eslint/no-explicit-any
-  serviceData?: Record<string, any>;
-  target?: HassServiceTarget;
-}
-
-export interface ServiceCallResponse {
-  context: Context;
-}
-
-export interface Resources {
-  [language: string]: Record<string, string>;
-}
-
-export enum MediaPlayerEntityState {
-  PLAYING = 'playing',
-  PAUSED = 'paused',
-  IDLE = 'idle',
-  OFF = 'off',
-  ON = 'on',
-  UNAVAILABLE = 'unavailable',
-  UNKNOWN = 'unknown',
-  STANDBY = 'standby',
-}
+type PlayerState = 'playing' | 'paused' | 'idle' | 'off' | 'on' | 'unavailable' | 'unknown' | 'standby';
 
 export interface MediaPlayerEntity extends HassEntityBase {
   attributes: MediaPlayerEntityAttributes;
-  state: MediaPlayerEntityState;
+  state: PlayerState;
 }
 
 export interface MediaPlayerEntityAttributes extends HassEntityAttributeBase {
+  [attribute: string]: unknown;
   media_content_id?: string;
   media_content_type?: string;
   media_artist?: string;
   media_playlist?: string;
   media_series_title?: string;
-  // eslint-disable-next-line  @typescript-eslint/no-explicit-any
-  media_season?: any;
-  // eslint-disable-next-line  @typescript-eslint/no-explicit-any
-  media_episode?: any;
+  media_season?: string | number;
+  media_episode?: string | number;
   app_name?: string;
   media_position_updated_at?: string | number | Date;
   media_duration?: number;
@@ -118,9 +81,7 @@ export interface MediaPlayerEntityAttributes extends HassEntityAttributeBase {
   source_list?: string[];
   sound_mode?: string;
   sound_mode_list?: string[];
-  // TODO: type this;
-  repeat?: string;
+  repeat?: 'off' | 'all' | 'one';
   shuffle?: boolean;
   group_members?: string[];
-  sync_group?: string[];
 }
