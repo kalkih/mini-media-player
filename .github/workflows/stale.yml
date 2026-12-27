@@ -1,0 +1,37 @@
+name: Stale issues
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 4 * * *'
+
+permissions:
+  issues: write
+
+jobs:
+  stale:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/stale@4391f3da665fdf50b6810c1a66712fb9ba21aa93 # v11.0.0
+        with:
+          operations-per-run: 30
+          days-before-pr-stale: -1
+          days-before-pr-close: -1
+          days-before-issue-stale: 180
+          days-before-issue-close: 30
+          stale-issue-label: stale
+          exempt-issue-labels: 'keep open'
+          exempt-all-issue-milestones: true
+          exempt-all-issue-assignees: true
+          close-issue-reason: not_planned
+          stale-issue-message: |
+            This issue has had no activity for 180 days. Is it still relevant?
+
+            If you can reproduce the problem, please share your Mini Media Player
+            and Home Assistant versions and a minimal configuration. For a feature
+            request, a brief update on your use case is enough.
+
+            A comment will keep this issue open. Otherwise it will close in 30 days.
+          close-issue-message: |
+            Closing after 30 days without a response. If this is still relevant,
+            please comment with an update so we can review it again.
