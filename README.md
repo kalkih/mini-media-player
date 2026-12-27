@@ -49,6 +49,24 @@ lovelace:
 
 ## Using the card
 
+### Adding the card in the UI
+
+If you don't use YAML mode, you can add the card from the dashboard UI:
+
+1. Open your dashboard and click the edit (pencil) icon in the top right corner.
+2. Click `+ ADD CARD`.
+3. Choose `Manual` (also labeled `Manual card` or `YAML card` depending on your Home Assistant version).
+4. Paste the card configuration into the editor, for example:
+
+```yaml
+type: custom:mini-media-player
+entity: media_player.kitchen_speakers
+```
+
+5. Click `SAVE` and close the editor.
+
+*When copying an example that starts with a dash (`-`), leave the dash out — the UI adds it for you.*
+
 ### Options
 
 #### Card options
