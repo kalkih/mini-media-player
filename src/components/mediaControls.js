@@ -3,8 +3,35 @@ import { classMap } from 'lit/directives/class-map';
 
 import { ICON, REPEAT_STATE } from '../const';
 import sharedStyle from '../sharedStyle';
+import { createVolumeUpdates } from '../utils/volumeUpdates.mjs';
 
 class MiniMediaPlayerMediaControls extends LitElement {
+  constructor() {
+    super();
+    this.volumePreview = null;
+    this.volumeDragging = false;
+    this.volumePreviewTimer = null;
+    this.volumeUpdates = createVolumeUpdates(value => this.player.setVolume(this.volumeEvent, value));
+  }
+
+  disconnectedCallback() {
+    this.volumeUpdates.dispose();
+    clearTimeout(this.volumePreviewTimer);
+    this.volumePreview = null;
+    this.volumeDragging = false;
+    super.disconnectedCallback();
+  }
+
+  updated(changedProperties) {
+    super.updated(changedProperties);
+    if (!this.volumeDragging && this.volumePreview !== null && this.player
+      && Math.round(this.player.vol * 100) === this.volumePreview) {
+      clearTimeout(this.volumePreviewTimer);
+      this.volumePreview = null;
+      this.requestUpdate();
+    }
+  }
+
   static get properties() {
     return {
       player: {},
@@ -30,7 +57,7 @@ class MiniMediaPlayerMediaControls extends LitElement {
   }
 
   get vol() {
-    return Math.round(this.player.vol * 100);
+    return this.volumePreview === null ? Math.round(this.player.vol * 100) : this.volumePreview;
   }
 
   get jumpAmount() {
@@ -121,7 +148,10 @@ class MiniMediaPlayerMediaControls extends LitElement {
     return html`
       ${this.renderMuteButton(muted)}
       <ha-slider
+        @input=${this.handleVolumeInput}
         @change=${this.handleVolumeChange}
+        @pointercancel=${this.handleVolumeCancel}
+        @blur=${this.handleVolumeCancel}
         @click=${e => e.stopPropagation()}
         ?disabled=${muted}
         min=${this.minVol} 
@@ -266,9 +296,37 @@ class MiniMediaPlayerMediaControls extends LitElement {
     return this.config.hide.play_pause ? this.player.playStop(e) : this.player.stop(e);
   }
 
+  handleVolumeInput(ev) {
+    ev.stopPropagation();
+    clearTimeout(this.volumePreviewTimer);
+    this.volumeDragging = true;
+    this.volumePreview = parseFloat(ev.target.value);
+    this.requestUpdate();
+    this.volumeEvent = ev;
+    this.volumeUpdates.input(this.volumePreview / 100);
+  }
+
   handleVolumeChange(ev) {
-    const vol = parseFloat(ev.target.value) / 100;
-    this.player.setVolume(ev, vol);
+    this.finishVolumeChange(ev, parseFloat(ev.target.value));
+  }
+
+  handleVolumeCancel(ev) {
+    if (this.volumeDragging) this.finishVolumeChange(ev, this.volumePreview);
+  }
+
+  finishVolumeChange(ev, value) {
+    ev.stopPropagation();
+    clearTimeout(this.volumePreviewTimer);
+    this.volumeDragging = false;
+    this.volumePreview = value;
+    this.requestUpdate();
+    this.volumeEvent = ev;
+    this.volumeUpdates.commit(this.volumePreview / 100);
+    // Fall back to the reported state if the player does not acknowledge the change.
+    this.volumePreviewTimer = setTimeout(() => {
+      this.volumePreview = null;
+      this.requestUpdate();
+    }, 2000);
   }
 
   static get styles() {
