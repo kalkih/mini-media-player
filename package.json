@@ -45,6 +45,7 @@
     "typescript": "^4.4.3"
   },
   "scripts": {
+    "test": "node test/volume-updates.mjs",
     "start": "rollup -c rollup.config.dev.js --watch",
     "build": "npm run lint && npm run rollup",
     "lint": "eslint src/*.ts",
