@@ -18,6 +18,9 @@ class MiniMediaPlayerGroupList extends LitElement {
   @property({ attribute: false }) public player!: MediaPlayerObject;
   @property({ attribute: false }) public visible!: boolean;
 
+  @property({ type: Boolean }) hideGroupAll = false;
+  @property({ type: Boolean }) hideGroupLeave = false;
+
   get group(): string[] {
     return this.player.group;
   }
@@ -48,9 +51,13 @@ class MiniMediaPlayerGroupList extends LitElement {
         <span class="mmp-group-list__title">${t(this.hass, 'title.speaker_management')}</span>
         ${this.entities.map((item) => this.renderItem(item, id))}
         <div class="mmp-group-list__buttons">
-          <mmp-button raised ?disabled=${!isGrouped} @click=${(e) => this.player.handleGroupChange(e, id, false)}>
-            <span>${t(this.hass, 'label.leave')}</span>
-          </mmp-button>
+          ${this.hideGroupLeave
+        ? html``
+        : html`
+                <mmp-button raised ?disabled=${!isGrouped} @click=${(e) => this.player.handleGroupChange(e, id, false)}>
+                  <span>${t(this.hass, 'label.leave')}</span>
+                </mmp-button>
+              `}
           ${isGrouped && isMaster
         ? html`
                 <mmp-button raised @click=${(e) => this.player.handleGroupChange(e, group, false)}>
@@ -58,18 +65,22 @@ class MiniMediaPlayerGroupList extends LitElement {
                 </mmp-button>
               `
         : html``}
-          <mmp-button
-            raised
-            ?disabled=${!isMaster}
-            @click=${(e) =>
-        this.player.handleGroupChange(
-          e,
-          this.entities.map((item) => item.entity_id),
-          true,
-        )}
-          >
-            <span>${t(this.hass, 'label.group_all')}</span>
-          </mmp-button>
+          ${this.hideGroupAll
+        ? html``
+        : html`
+                <mmp-button
+                  raised
+                  ?disabled=${!isMaster}
+                  @click=${(e) =>
+            this.player.handleGroupChange(
+              e,
+              this.entities.map((item) => item.entity_id),
+              true,
+            )}
+                >
+                  <span>${t(this.hass, 'label.group_all')}</span>
+                </mmp-button>
+              `}
         </div>
       </div>
     `;

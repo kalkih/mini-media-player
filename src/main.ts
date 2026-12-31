@@ -206,6 +206,8 @@ class MiniMediaPlayer extends LitElement {
               .visible=${this.edit}
               .entities=${config.speaker_group.entities}
               .player=${this.groupMgmtPlayer ? this.groupMgmtPlayer : this.player}
+              .hideGroupAll=${config.hide.group_all}
+              .hideGroupLeave=${config.hide.group_leave}
               >>
             </mmp-group-list>
           </div>
