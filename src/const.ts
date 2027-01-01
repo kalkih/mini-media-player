@@ -79,7 +79,7 @@ const MEDIA_DURATION_PROP = 'media_duration';
 
 const PROGRESS_PROPS = [MEDIA_DURATION_PROP, 'media_position', 'media_position_updated_at'];
 
-const BREAKPOINT = 390;
+const BREAKPOINT = 420;
 
 const LABEL_SHORTCUT = 'Shortcuts...';
 

@@ -400,7 +400,7 @@ const style = css`
     max-width: 100%;
   }
   mmp-media-controls {
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
   }
   ha-card.--flow mmp-powerstrip {
     justify-content: space-between;
