@@ -324,13 +324,24 @@ class MiniMediaPlayer extends LitElement {
     return html` <div class="entity__info__name">${this.name} ${this.speakerCount()}</div>`;
   }
 
+  // A blank name (e.g. `name: " "`) takes up no space, just like a hidden one.
+  get hasVisibleName(): boolean {
+    return !this.config.hide.name && `${this.name}${this.speakerCount() || ''}`.trim() !== '';
+  }
+
   renderMediaInfo(): TemplateResult | undefined {
     if (this.config.hide.info) return;
     const items = this.player.mediaInfo;
+    const { info, collapse } = this.config;
+    // A collapsed card fits two rows of text: the name and one row of media info,
+    // or two rows of media info when there is no name to show.
+    const collapsed = collapse && info !== 'scroll';
+    const short = info === 'short' || !this.player.isActive || (collapsed && this.hasVisibleName);
 
     return html` <div
       class="entity__info__media"
-      ?short=${this.config.info === 'short' || !this.player.isActive}
+      ?short=${short}
+      ?two-line=${collapsed && !short}
       ?short-scroll=${this.config.info === 'scroll'}
       ?scroll=${this.overflow}
       style="animation-duration: ${this.overflow}s;"
