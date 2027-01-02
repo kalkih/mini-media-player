@@ -326,6 +326,14 @@ const style = css`
     max-height: calc(var(--mmp-unit) / 2);
     overflow: hidden;
   }
+  .entity__info__media[two-line] {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-height: calc(var(--mmp-unit) / 2);
+    max-height: var(--mmp-unit);
+    overflow: hidden;
+  }
   .attr__app_name {
     display: none;
   }

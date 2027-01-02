@@ -51,7 +51,6 @@ export const generateConfig = (config: MiniMediaPlayerBaseConfiguration): MiniMe
   };
 
   conf.collapse = conf.hide.controls || conf.hide.volume;
-  conf.info = conf.collapse && conf.info !== 'scroll' ? 'short' : conf.info;
   conf.flow = conf.hide.icon && conf.hide.name && conf.hide.info;
 
   return conf;
